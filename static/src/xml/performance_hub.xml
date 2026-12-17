@@ -1,0 +1,533 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="project_dashboard_v19c.TechnicalDashboardV19">
+        <div class="tdash-root">
+            <!-- Fixed Top Navigation & Filter Bar -->
+            <header class="tdash-topbar">
+                <div class="tdash-brand">
+                    <div class="tdash-brand-icon">
+                        <i class="fa fa-tachometer"/>
+                    </div>
+                    <div>
+                        <h1 class="tdash-title">Technical Dashboard</h1>
+                        <p class="tdash-subtitle">
+                            <t t-if="state.mode === 'team'">Team Workspace &amp; Technical Execution</t>
+                            <t t-else="">Individual Performance — <t t-esc="selectedMemberName"/></t>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="tdash-controls">
+                    <div class="tdash-segmented">
+                        <button type="button"
+                                t-att-class="'tdash-seg-btn ' + (state.mode === 'team' ? 'active' : '')"
+                                t-on-click="() => this.setMode('team')">
+                            <i class="fa fa-users me-1"/> Team View
+                        </button>
+                        <button type="button"
+                                t-att-class="'tdash-seg-btn ' + (state.mode === 'individual' ? 'active' : '')"
+                                t-on-click="() => this.setMode('individual')">
+                            <i class="fa fa-user me-1"/> Individual View
+                        </button>
+                    </div>
+
+                    <t t-if="state.mode === 'individual' and state.data">
+                        <select class="tdash-select" t-on-change="onUserChange">
+                            <t t-foreach="state.data.team_members" t-as="member" t-key="member.id">
+                                <option t-att-value="member.id"
+                                        t-att-selected="member.id === state.data.selected_user_id">
+                                    <t t-esc="member.name"/>
+                                </option>
+                            </t>
+                        </select>
+                    </t>
+
+                    <select t-if="state.data" class="tdash-select" t-on-change="onProjectSelectChange">
+                        <option value="" t-att-selected="!state.selectedProjectId">All Technical Projects</option>
+                        <t t-foreach="state.data.project_options" t-as="opt" t-key="opt.id">
+                            <option t-att-value="opt.id" t-att-selected="opt.id === state.selectedProjectId">
+                                <t t-esc="opt.name"/>
+                            </option>
+                        </t>
+                    </select>
+
+                    <select class="tdash-select" t-on-change="onDateFilterChange">
+                        <option value="all" t-att-selected="state.dateFilter === 'all'">All Time</option>
+                        <option value="week" t-att-selected="state.dateFilter === 'week'">Last 7 Days</option>
+                        <option value="month" t-att-selected="state.dateFilter === 'month'">Last 30 Days</option>
+                        <option value="quarter" t-att-selected="state.dateFilter === 'quarter'">Last 90 Days</option>
+                        <option value="year" t-att-selected="state.dateFilter === 'year'">Last 12 Months</option>
+                    </select>
+
+                    <button type="button" class="tdash-primary-btn" t-on-click="openCreateTask">
+                        <i class="fa fa-plus me-1"/> New Task
+                    </button>
+
+                    <button type="button" class="tdash-refresh-btn" t-on-click="loadData" title="Refresh Dashboard">
+                        <i class="fa fa-refresh"/>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dedicated Scroll Container (Works on All Screen Sizes) -->
+            <div class="tdash-scroll-body">
+                <div t-if="state.loading" class="tdash-state-box">
+                    <i class="fa fa-spinner fa-spin fa-2x text-primary mb-2"/>
+                    <div>Loading Technical Dashboard...</div>
+                </div>
+
+                <div t-elif="state.error" class="tdash-state-box tdash-error">
+                    <i class="fa fa-exclamation-triangle fa-2x mb-2"/>
+                    <div t-esc="state.error"/>
+                </div>
+
+                <main t-elif="state.data" class="tdash-content">
+                    <t t-set="kpis" t-value="state.data.kpis"/>
+
+                    <div t-if="state.mode === 'individual' || state.selectedProjectId" class="tdash-context-bar">
+                        <span t-if="state.mode === 'individual'" class="tdash-context-chip">
+                            <i class="fa fa-user me-1"/> Member: <strong t-esc="selectedMemberName"/>
+                            <button type="button" class="tdash-chip-close" t-on-click="() => this.setMode('team')" title="Back to Team View">×</button>
+                        </span>
+                        <span t-if="state.selectedProjectId" class="tdash-context-chip">
+                            <i class="fa fa-folder-open me-1"/> Project: <strong t-esc="selectedProjectName"/>
+                            <button type="button" class="tdash-chip-close" t-on-click="() => this.filterByProject(null)" title="Clear Project Filter">×</button>
+                        </span>
+                    </div>
+
+                    <!-- 1. Primary KPI Strip -->
+                    <section class="tdash-kpi-grid">
+                        <div class="tdash-kpi-card">
+                            <div class="tdash-kpi-label">Technical Projects</div>
+                            <div class="tdash-kpi-value" t-esc="kpis.total_projects"/>
+                            <div class="tdash-kpi-meta">Active in scope</div>
+                        </div>
+
+                        <div class="tdash-kpi-card clickable" t-on-click="() => this.openTasksByIds(kpis.scoped_task_ids, 'All Tasks &amp; Subtasks')">
+                            <div class="tdash-kpi-label">Total Tasks &amp; Subtasks</div>
+                            <div class="tdash-kpi-value" t-esc="kpis.total_tasks"/>
+                            <div class="tdash-kpi-meta">
+                                <span><strong t-esc="kpis.main_tasks"/> Main</span>
+                                <span class="tdash-dot">•</span>
+                                <span><strong t-esc="kpis.subtasks"/> Sub</span>
+                            </div>
+                        </div>
+
+                        <div class="tdash-kpi-card clickable tdash-accent-green" t-on-click="() => this.openTasksByIds(kpis.completed_task_ids, 'Completed Tasks')">
+                            <div class="tdash-kpi-label">Completed Tasks</div>
+                            <div class="tdash-kpi-value" t-esc="kpis.completed_tasks"/>
+                            <div class="tdash-kpi-meta">
+                                <span><strong t-esc="kpis.completed_main"/> Main</span>
+                                <span class="tdash-dot">•</span>
+                                <span><strong t-esc="kpis.completed_sub"/> Sub</span>
+                            </div>
+                        </div>
+
+                        <div class="tdash-kpi-card clickable tdash-accent-blue" t-on-click="() => this.openTasksByIds(kpis.not_completed_task_ids, 'Not Completed Tasks')">
+                            <div class="tdash-kpi-label">Not Completed</div>
+                            <div class="tdash-kpi-value" t-esc="kpis.not_completed_tasks"/>
+                            <div class="tdash-kpi-meta">
+                                <span><strong t-esc="kpis.not_completed_main"/> Main</span>
+                                <span class="tdash-dot">•</span>
+                                <span><strong t-esc="kpis.not_completed_sub"/> Sub</span>
+                            </div>
+                        </div>
+
+                        <div class="tdash-kpi-card clickable tdash-accent-red" t-on-click="() => this.selectGovTab('overdue', true)">
+                            <div class="tdash-kpi-label">Overdue Tasks</div>
+                            <div class="tdash-kpi-value" t-esc="kpis.overdue_tasks"/>
+                            <div class="tdash-kpi-meta">
+                                <span><strong t-esc="kpis.overdue_main"/> Main</span>
+                                <span class="tdash-dot">•</span>
+                                <span><strong t-esc="kpis.overdue_sub"/> Sub</span>
+                            </div>
+                        </div>
+
+                        <div class="tdash-kpi-card clickable tdash-accent-indigo" t-on-click="openTimesheets">
+                            <div class="tdash-kpi-label">Logged Hours</div>
+                            <div class="tdash-kpi-value"><t t-esc="kpis.logged_hours"/>h</div>
+                            <div class="tdash-kpi-meta">Click to view timesheets</div>
+                        </div>
+                    </section>
+
+                    <!-- 2. Governance & Exception Strip -->
+                    <section class="tdash-gov-strip">
+                        <button type="button" class="tdash-gov-pill" t-on-click="() => this.selectGovTab('client_actions', true)">
+                            <span class="tdash-gov-dot bg-amber"/>
+                            <span>Client Pending Actions</span>
+                            <span class="tdash-gov-count" t-esc="kpis.client_pending_count"/>
+                        </button>
+                        <button type="button" class="tdash-gov-pill" t-on-click="() => this.selectGovTab('risks', true)">
+                            <span class="tdash-gov-dot bg-red"/>
+                            <span>Open Risks &amp; Issues</span>
+                            <span class="tdash-gov-count" t-esc="kpis.open_risks_count"/>
+                        </button>
+                        <button type="button" class="tdash-gov-pill" t-on-click="() => this.selectGovTab('rework', true)">
+                            <span class="tdash-gov-dot bg-orange"/>
+                            <span>Rework Tasks</span>
+                            <span class="tdash-gov-count" t-esc="kpis.rework_count"/>
+                        </button>
+                        <button type="button" class="tdash-gov-pill" t-on-click="() => this.selectGovTab('cancelled', true)">
+                            <span class="tdash-gov-dot bg-slate"/>
+                            <span>Cancelled Tasks</span>
+                            <span class="tdash-gov-count" t-esc="kpis.cancelled_count"/>
+                        </button>
+                        <button type="button" class="tdash-gov-pill" t-on-click="() => this.selectGovTab('overdue', true)">
+                            <span class="tdash-gov-dot bg-rose"/>
+                            <span>Overdue Tasks</span>
+                            <span class="tdash-gov-count" t-esc="kpis.overdue_tasks"/>
+                        </button>
+                    </section>
+
+                    <!-- 3. Team Workspace (Team Mode Only) -->
+                    <section t-if="state.mode === 'team'" class="tdash-card">
+                        <div class="tdash-card-header">
+                            <div>
+                                <h2 class="tdash-card-title">Team Workspace &amp; Individual Performance</h2>
+                                <p class="tdash-card-desc">Click any engineer card to inspect their individual dashboard</p>
+                            </div>
+                            <span class="tdash-badge-neutral"><t t-esc="state.data.team_workspace.length"/> Members</span>
+                        </div>
+
+                        <div class="tdash-member-grid">
+                            <t t-foreach="state.data.team_workspace" t-as="m" t-key="m.user_id">
+                                <div class="tdash-member-card" t-on-click="() => this.drillIntoMember(m.user_id)">
+                                    <div class="tdash-member-head">
+                                        <div class="tdash-avatar" t-esc="m.initials"/>
+                                        <div class="tdash-member-info">
+                                            <div class="tdash-member-name" t-esc="m.name"/>
+                                            <div class="tdash-member-role">
+                                                <t t-esc="m.job_title"/> • <t t-esc="m.projects_count"/> Projects
+                                            </div>
+                                        </div>
+                                        <div class="tdash-member-hours"><t t-esc="m.logged_hours"/>h</div>
+                                    </div>
+
+                                    <div class="tdash-member-stats">
+                                        <div class="tdash-stat-cell">
+                                            <span class="tdash-stat-num" t-esc="m.total_tasks"/>
+                                            <span class="tdash-stat-lbl">Total (<t t-esc="m.main_tasks"/>M/<t t-esc="m.subtasks"/>S)</span>
+                                        </div>
+                                        <div class="tdash-stat-cell text-green">
+                                            <span class="tdash-stat-num" t-esc="m.completed"/>
+                                            <span class="tdash-stat-lbl">Completed</span>
+                                        </div>
+                                        <div class="tdash-stat-cell text-blue">
+                                            <span class="tdash-stat-num" t-esc="m.not_completed"/>
+                                            <span class="tdash-stat-lbl">Not Done</span>
+                                        </div>
+                                        <div class="tdash-stat-cell text-red">
+                                            <span class="tdash-stat-num" t-esc="m.overdue"/>
+                                            <span class="tdash-stat-lbl">Overdue</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="tdash-mini-bar">
+                                        <div class="tdash-mini-bar-done"
+                                             t-att-style="'width:' + this.getCompletionBarWidth(m.completed, m.completed + m.not_completed)"/>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </section>
+
+                    <!-- 4. SDLC Breakdown (Numbers) + Tasks by Stage (Numbers) -->
+                    <section class="tdash-two-col">
+                        <div class="tdash-card">
+                            <div class="tdash-card-header">
+                                <div>
+                                    <h2 class="tdash-card-title">SDLC Phase Breakdown</h2>
+                                    <p class="tdash-card-desc">Click any phase row to open matching tasks</p>
+                                </div>
+                                <div class="tdash-segmented tdash-segmented-sm">
+                                    <button type="button" t-att-class="'tdash-seg-btn ' + (state.sdlcScope === 'all' ? 'active' : '')" t-on-click="() => this.setSdlcScope('all')">All</button>
+                                    <button type="button" t-att-class="'tdash-seg-btn ' + (state.sdlcScope === 'main' ? 'active' : '')" t-on-click="() => this.setSdlcScope('main')">Main</button>
+                                    <button type="button" t-att-class="'tdash-seg-btn ' + (state.sdlcScope === 'sub' ? 'active' : '')" t-on-click="() => this.setSdlcScope('sub')">Subtasks</button>
+                                </div>
+                            </div>
+
+                            <div class="tdash-sdlc-list">
+                                <t t-foreach="state.data.sdlc_breakdown" t-as="phase" t-key="phase.key">
+                                    <div class="tdash-sdlc-row clickable" t-on-click="() => this.openSdlcPhaseTasks(phase)">
+                                        <div class="tdash-sdlc-label">
+                                            <span class="tdash-color-dot" t-att-style="'background:' + phase.color"/>
+                                            <span t-esc="phase.label"/>
+                                        </div>
+                                        <div class="tdash-sdlc-track">
+                                            <div class="tdash-sdlc-fill"
+                                                 t-att-style="'width:' + this.getSdlcBarWidth(phase) + '; background:' + phase.color"/>
+                                        </div>
+                                        <div class="tdash-sdlc-num" t-esc="this.getSdlcValue(phase)"/>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <div class="tdash-card">
+                            <div class="tdash-card-header">
+                                <div>
+                                    <h2 class="tdash-card-title">Tasks by Stage (Count)</h2>
+                                    <p class="tdash-card-desc">Exact task &amp; subtask counts per stage (no percentages)</p>
+                                </div>
+                            </div>
+
+                            <div class="tdash-stage-grid">
+                                <t t-foreach="state.data.tasks_by_stage" t-as="stg" t-key="stg.label">
+                                    <div class="tdash-stage-card clickable" t-on-click="() => this.openTasksByIds(stg.task_ids, 'Stage: ' + stg.label)">
+                                        <div class="tdash-stage-top">
+                                            <span class="tdash-color-dot" t-att-style="'background:' + stg.color"/>
+                                            <span t-esc="stg.label"/>
+                                        </div>
+                                        <div class="tdash-stage-num" t-esc="stg.total"/>
+                                        <div class="tdash-stage-sub">
+                                            <span t-esc="stg.main"/> Main • <span t-esc="stg.sub"/> Sub
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+
+                            <div class="tdash-completion-box">
+                                <div class="tdash-completion-header">
+                                    <span class="fw-semibold">Completed vs. Not Completed (Count)</span>
+                                    <span>
+                                        <strong class="text-green" t-esc="kpis.completed_tasks"/> Done /
+                                        <strong class="text-blue" t-esc="kpis.not_completed_tasks"/> Open
+                                    </span>
+                                </div>
+                                <div class="tdash-stacked-bar">
+                                    <div class="tdash-bar-done"
+                                         t-att-style="'width:' + this.getCompletionBarWidth(kpis.completed_tasks, kpis.completed_tasks + kpis.not_completed_tasks)"/>
+                                    <div class="tdash-bar-open"
+                                         t-att-style="'width:' + this.getCompletionBarWidth(kpis.not_completed_tasks, kpis.completed_tasks + kpis.not_completed_tasks)"/>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 5. Interactive Project Portfolio & Individual Distribution -->
+                    <section class="tdash-card">
+                        <div class="tdash-card-header tdash-wrap-header">
+                            <div>
+                                <h2 class="tdash-card-title">Project Portfolio &amp; Individual Distribution</h2>
+                                <p class="tdash-card-desc">Search, sort, cross-filter by project, or click any member chip</p>
+                            </div>
+                            <div class="tdash-inline-tools">
+                                <input type="text"
+                                       class="tdash-search-input"
+                                       placeholder="Search projects or leads..."
+                                       t-att-value="state.projectSearch"
+                                       t-on-input="onProjectSearch"/>
+                                <div class="tdash-segmented tdash-segmented-sm">
+                                    <button type="button" t-att-class="'tdash-seg-btn ' + (state.projectStatusFilter === 'all' ? 'active' : '')" t-on-click="() => this.setProjectStatusFilter('all')">All</button>
+                                    <button type="button" t-att-class="'tdash-seg-btn ' + (state.projectStatusFilter === 'in_progress' ? 'active' : '')" t-on-click="() => this.setProjectStatusFilter('in_progress')">Active</button>
+                                    <button type="button" t-att-class="'tdash-seg-btn ' + (state.projectStatusFilter === 'done' ? 'active' : '')" t-on-click="() => this.setProjectStatusFilter('done')">Done</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tdash-table-wrap">
+                            <table class="tdash-table">
+                                <thead>
+                                    <tr>
+                                        <th class="sortable" t-on-click="() => this.toggleProjectSort('name')">Project</th>
+                                        <th>Status</th>
+                                        <th>Individual Distribution</th>
+                                        <th class="num sortable" t-on-click="() => this.toggleProjectSort('total_tasks')">Tasks (M/S)</th>
+                                        <th class="num sortable" t-on-click="() => this.toggleProjectSort('completed')">Completed</th>
+                                        <th class="num sortable" t-on-click="() => this.toggleProjectSort('not_completed')">Not Done</th>
+                                        <th class="num sortable" t-on-click="() => this.toggleProjectSort('overdue')">Overdue</th>
+                                        <th class="num">Risks / Client</th>
+                                        <th class="num sortable" t-on-click="() => this.toggleProjectSort('logged_hours')">Hours</th>
+                                        <th class="num">Focus</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="filteredPortfolio" t-as="proj" t-key="proj.id">
+                                        <tr t-att-class="state.selectedProjectId === proj.id ? 'tdash-row-active' : ''">
+                                            <td>
+                                                <a href="#" class="tdash-link fw-semibold" t-on-click.prevent="() => this.openProjectForm(proj.id)" t-esc="proj.name"/>
+                                                <div class="tdash-cell-sub">Lead: <t t-esc="proj.owner_name"/></div>
+                                            </td>
+                                            <td><span class="tdash-status-pill" t-esc="proj.status_label"/></td>
+                                            <td>
+                                                <div class="tdash-dist-chips">
+                                                    <t t-foreach="proj.member_distribution" t-as="md" t-key="md.user_id">
+                                                        <button type="button"
+                                                                class="tdash-dist-chip"
+                                                                t-att-title="md.name + ': ' + md.task_count + ' tasks'"
+                                                                t-on-click="() => this.drillIntoMember(md.user_id)">
+                                                            <span class="tdash-chip-init" t-esc="md.initials"/>
+                                                            <span class="tdash-chip-cnt" t-esc="md.task_count"/>
+                                                        </button>
+                                                    </t>
+                                                    <span t-if="!proj.member_distribution.length" class="text-muted small">Unassigned</span>
+                                                </div>
+                                            </td>
+                                            <td class="num">
+                                                <strong t-esc="proj.total_tasks"/>
+                                                <span class="tdash-cell-sub ms-1">(<t t-esc="proj.main_tasks"/>/<t t-esc="proj.subtasks"/>)</span>
+                                            </td>
+                                            <td class="num text-green fw-semibold" t-esc="proj.completed"/>
+                                            <td class="num text-blue fw-semibold" t-esc="proj.not_completed"/>
+                                            <td class="num">
+                                                <span t-att-class="proj.overdue ? 'tdash-pill-red' : 'text-muted'" t-esc="proj.overdue"/>
+                                            </td>
+                                            <td class="num">
+                                                <span class="me-2" title="Open Risks"><i class="fa fa-exclamation-circle text-danger me-1"/><t t-esc="proj.open_risks"/></span>
+                                                <span title="Client Pending"><i class="fa fa-clock-o text-warning me-1"/><t t-esc="proj.client_pending"/></span>
+                                            </td>
+                                            <td class="num fw-semibold"><t t-esc="proj.logged_hours"/>h</td>
+                                            <td class="num">
+                                                <button type="button"
+                                                        t-att-class="'tdash-icon-btn ' + (state.selectedProjectId === proj.id ? 'active' : '')"
+                                                        t-on-click="() => this.filterByProject(proj.id)"
+                                                        title="Cross-filter dashboard to this project">
+                                                    <i class="fa fa-filter"/>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <tr t-if="!filteredPortfolio.length">
+                                        <td colspan="10" class="text-center text-muted py-4">No projects match your current search or filter.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- 6. Interactive Governance & Exceptions Drill-Down -->
+                    <section id="tdash-governance-panel" class="tdash-card">
+                        <div class="tdash-card-header tdash-tabs-header tdash-wrap-header">
+                            <div class="tdash-tabs">
+                                <button type="button" t-att-class="'tdash-tab ' + (state.activeGovTab === 'overdue' ? 'active' : '')" t-on-click="() => this.selectGovTab('overdue')">
+                                    Overdue <span class="tdash-tab-cnt" t-esc="kpis.overdue_tasks"/>
+                                </button>
+                                <button type="button" t-att-class="'tdash-tab ' + (state.activeGovTab === 'client_actions' ? 'active' : '')" t-on-click="() => this.selectGovTab('client_actions')">
+                                    Client Pending <span class="tdash-tab-cnt" t-esc="kpis.client_pending_count"/>
+                                </button>
+                                <button type="button" t-att-class="'tdash-tab ' + (state.activeGovTab === 'risks' ? 'active' : '')" t-on-click="() => this.selectGovTab('risks')">
+                                    Risks &amp; Issues <span class="tdash-tab-cnt" t-esc="kpis.open_risks_count"/>
+                                </button>
+                                <button type="button" t-att-class="'tdash-tab ' + (state.activeGovTab === 'rework' ? 'active' : '')" t-on-click="() => this.selectGovTab('rework')">
+                                    Rework <span class="tdash-tab-cnt" t-esc="kpis.rework_count"/>
+                                </button>
+                                <button type="button" t-att-class="'tdash-tab ' + (state.activeGovTab === 'cancelled' ? 'active' : '')" t-on-click="() => this.selectGovTab('cancelled')">
+                                    Cancelled <span class="tdash-tab-cnt" t-esc="kpis.cancelled_count"/>
+                                </button>
+                            </div>
+                            <input type="text"
+                                   class="tdash-search-input"
+                                   placeholder="Filter records..."
+                                   t-att-value="state.govSearch"
+                                   t-on-input="onGovSearch"/>
+                        </div>
+
+                        <div class="tdash-table-wrap">
+                            <table t-if="['overdue', 'rework', 'cancelled'].includes(state.activeGovTab)" class="tdash-table">
+                                <thead>
+                                    <tr>
+                                        <th>Task</th>
+                                        <th>Project</th>
+                                        <th>Assignee</th>
+                                        <th>SDLC Phase</th>
+                                        <th>Stage</th>
+                                        <th>Deadline</th>
+                                        <th class="num">Hours</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="filteredGovernanceRows" t-as="t" t-key="t.id">
+                                        <tr>
+                                            <td>
+                                                <a href="#" class="tdash-link fw-semibold" t-on-click.prevent="() => this.openTaskForm(t.id)" t-esc="t.name"/>
+                                                <span t-if="t.is_subtask" class="tdash-tag-sub ms-1">Subtask</span>
+                                            </td>
+                                            <td t-esc="t.project_name"/>
+                                            <td t-esc="t.assignees"/>
+                                            <td t-esc="t.sdlc_phase"/>
+                                            <td><span class="tdash-status-pill" t-esc="t.stage"/></td>
+                                            <td>
+                                                <span t-esc="t.deadline"/>
+                                                <span t-if="t.days_late > 0" class="tdash-pill-red ms-1">+<t t-esc="t.days_late"/>d</span>
+                                            </td>
+                                            <td class="num"><t t-esc="t.logged_hours"/>h</td>
+                                        </tr>
+                                    </t>
+                                    <tr t-if="!filteredGovernanceRows.length">
+                                        <td colspan="7" class="text-center text-muted py-4">No matching records.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <table t-elif="state.activeGovTab === 'client_actions'" class="tdash-table">
+                                <thead>
+                                    <tr>
+                                        <th>Action / Deliverable</th>
+                                        <th>Project</th>
+                                        <th>Linked Task</th>
+                                        <th>Client Contact</th>
+                                        <th>Status</th>
+                                        <th>Due Date</th>
+                                        <th class="num">Quick Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="filteredGovernanceRows" t-as="ca" t-key="ca.id">
+                                        <tr>
+                                            <td><a href="#" class="tdash-link fw-semibold" t-on-click.prevent="() => this.openClientActionForm(ca.id)" t-esc="ca.name"/></td>
+                                            <td t-esc="ca.project_name"/>
+                                            <td t-esc="ca.task_name"/>
+                                            <td t-esc="ca.contact"/>
+                                            <td><span class="tdash-status-pill" t-esc="ca.status"/></td>
+                                            <td><span t-att-class="ca.is_late ? 'tdash-pill-red' : ''" t-esc="ca.due_date"/></td>
+                                            <td class="num">
+                                                <button type="button" class="tdash-done-btn" t-on-click="() => this.toggleClientActionDone(ca.id)">
+                                                    <i class="fa fa-check me-1"/> Mark Done
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <tr t-if="!filteredGovernanceRows.length">
+                                        <td colspan="7" class="text-center text-muted py-4">No client pending actions.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <table t-elif="state.activeGovTab === 'risks'" class="tdash-table">
+                                <thead>
+                                    <tr>
+                                        <th>Risk / Issue</th>
+                                        <th>Project</th>
+                                        <th>Type</th>
+                                        <th>Severity</th>
+                                        <th>Owner</th>
+                                        <th>Status</th>
+                                        <th>Target Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="filteredGovernanceRows" t-as="rk" t-key="rk.id">
+                                        <tr>
+                                            <td><a href="#" class="tdash-link fw-semibold" t-on-click.prevent="() => this.openRiskForm(rk.id)" t-esc="rk.name"/></td>
+                                            <td t-esc="rk.project_name"/>
+                                            <td t-esc="rk.type"/>
+                                            <td><span t-att-class="'tdash-sev-' + rk.severity" t-esc="rk.severity_label"/></td>
+                                            <td t-esc="rk.owner"/>
+                                            <td><span class="tdash-status-pill" t-esc="rk.status"/></td>
+                                            <td t-esc="rk.target_date"/>
+                                        </tr>
+                                    </t>
+                                    <tr t-if="!filteredGovernanceRows.length">
+                                        <td colspan="7" class="text-center text-muted py-4">No open risks or issues.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </main>
+            </div>
+        </div>
+    </t>
+
+</templates>

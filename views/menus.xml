@@ -1,11 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <menuitem id="menu_project_dashboard" name="Dashboard" parent="project.menu_main_pm" action="action_project_dashboard" sequence="0" groups="project.group_project_manager"/>
+    <!-- Common Dashboard Parent Menu -->
+    <menuitem id="menu_project_dashboard_root"
+              name="Dashboard"
+              parent="project.menu_main_pm"
+              sequence="1"
+              groups="project.group_project_user"/>
 
-    <!-- Hide the Project Configuration top-level app that appears in the
-         app drawer when task stage records are installed. This config entry
-         is only needed by admins and already lives inside Project > Configuration. -->
+    <!-- Separated Client & Internal Dashboard (Classic UI) -->
+    <menuitem id="menu_project_dashboard_client"
+              name="Client &amp; Internal Dashboard"
+              parent="menu_project_dashboard_root"
+              action="action_project_dashboard"
+              sequence="1"
+              groups="project.group_project_manager"/>
+
+    <!-- Separated Technical Dashboard (New Performance Hub UI) -->
+    <menuitem id="menu_project_dashboard_technical"
+              name="Technical Dashboard"
+              parent="menu_project_dashboard_root"
+              action="action_project_dashboard_technical"
+              sequence="2"
+              groups="project.group_project_user"/>
+
+    <!-- Hide Project Configuration top-level app in app drawer -->
     <record id="project.menu_project_config_project" model="ir.ui.menu">
         <field name="active" eval="False"/>
     </record>

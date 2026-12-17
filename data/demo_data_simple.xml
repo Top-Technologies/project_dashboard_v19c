@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        
+        <!-- Demo Projects -->
+        
+        <!-- Project 1: Mobile App Development -->
+        <record id="demo_project_mobile_app" model="project.project">
+            <field name="name">Mobile Banking App 2026</field>
+            <field name="user_id" ref="base.user_admin"/>
+            <field name="privacy_visibility">employees</field>
+            <field name="date_start" eval="(DateTime.now() - timedelta(days=45)).strftime('%Y-%m-%d')"/>
+            <field name="date" eval="(DateTime.now() + timedelta(days=45)).strftime('%Y-%m-%d')"/>
+            <field name="color">3</field>
+        </record>
+
+        <!-- Project 2: ERP Implementation -->
+        <record id="demo_project_erp" model="project.project">
+            <field name="name">Enterprise ERP Implementation</field>
+            <field name="user_id" ref="base.user_admin"/>
+            <field name="privacy_visibility">employees</field>
+            <field name="date_start" eval="(DateTime.now() - timedelta(days=60)).strftime('%Y-%m-%d')"/>
+            <field name="date" eval="(DateTime.now() + timedelta(days=120)).strftime('%Y-%m-%d')"/>
+            <field name="color">5</field>
+        </record>
+
+        <!-- Project 3: Website Redesign -->
+        <record id="demo_project_website" model="project.project">
+            <field name="name">Corporate Website Redesign</field>
+            <field name="user_id" ref="base.user_admin"/>
+            <field name="privacy_visibility">employees</field>
+            <field name="date_start" eval="(DateTime.now() - timedelta(days=20)).strftime('%Y-%m-%d')"/>
+            <field name="date" eval="(DateTime.now() + timedelta(days=40)).strftime('%Y-%m-%d')"/>
+            <field name="color">1</field>
+        </record>
+
+        <!-- Project 4: Data Migration -->
+        <record id="demo_project_migration" model="project.project">
+            <field name="name">Legacy System Data Migration</field>
+            <field name="user_id" ref="base.user_admin"/>
+            <field name="privacy_visibility">employees</field>
+            <field name="date_start" eval="DateTime.now().strftime('%Y-%m-%d')"/>
+            <field name="date" eval="(DateTime.now() + timedelta(days=90)).strftime('%Y-%m-%d')"/>
+            <field name="color">7</field>
+        </record>
+
+        <!-- Project 5: Security Audit -->
+        <record id="demo_project_security" model="project.project">
+            <field name="name">Annual Security Audit 2026</field>
+            <field name="user_id" ref="base.user_admin"/>
+            <field name="privacy_visibility">employees</field>
+            <field name="date_start" eval="(DateTime.now() - timedelta(days=10)).strftime('%Y-%m-%d')"/>
+            <field name="date" eval="(DateTime.now() + timedelta(days=20)).strftime('%Y-%m-%d')"/>
+            <field name="color">9</field>
+        </record>
+
+        <!-- Project 6: Completed Project -->
+        <record id="demo_project_completed" model="project.project">
+            <field name="name">Customer Portal Development</field>
+            <field name="user_id" ref="base.user_admin"/>
+            <field name="privacy_visibility">employees</field>
+            <field name="date_start" eval="(DateTime.now() - timedelta(days=120)).strftime('%Y-%m-%d')"/>
+            <field name="date" eval="(DateTime.now() - timedelta(days=10)).strftime('%Y-%m-%d')"/>
+            <field name="color">2</field>
+        </record>
+
+        <!-- Tasks for Projects - Simplified (no stage reference) -->
+        
+        <!-- Mobile App Tasks -->
+        <record id="task_mobile_1" model="project.task">
+            <field name="name">Requirements Gathering</field>
+            <field name="project_id" ref="demo_project_mobile_app"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() - timedelta(days=35)).strftime('%Y-%m-%d')"/>
+            <field name="priority">1</field>
+        </record>
+
+        <record id="task_mobile_2" model="project.task">
+            <field name="name">UI/UX Design Mockups</field>
+            <field name="project_id" ref="demo_project_mobile_app"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() - timedelta(days=20)).strftime('%Y-%m-%d')"/>
+            <field name="priority">1</field>
+        </record>
+
+        <record id="task_mobile_3" model="project.task">
+            <field name="name">Backend API Development</field>
+            <field name="project_id" ref="demo_project_mobile_app"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() + timedelta(days=10)).strftime('%Y-%m-%d')"/>
+            <field name="priority">2</field>
+        </record>
+
+        <record id="task_mobile_4" model="project.task">
+            <field name="name">Frontend Mobile Development</field>
+            <field name="project_id" ref="demo_project_mobile_app"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() + timedelta(days=20)).strftime('%Y-%m-%d')"/>
+            <field name="priority">2</field>
+        </record>
+
+        <record id="task_mobile_5" model="project.task">
+            <field name="name">Integration Testing</field>
+            <field name="project_id" ref="demo_project_mobile_app"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() + timedelta(days=35)).strftime('%Y-%m-%d')"/>
+            <field name="priority">1</field>
+        </record>
+
+        <!-- ERP Tasks -->
+        <record id="task_erp_1" model="project.task">
+            <field name="name">Business Process Analysis</field>
+            <field name="project_id" ref="demo_project_erp"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() - timedelta(days=45)).strftime('%Y-%m-%d')"/>
+            <field name="priority">0</field>
+        </record>
+
+        <record id="task_erp_2" model="project.task">
+            <field name="name">Module Configuration</field>
+            <field name="project_id" ref="demo_project_erp"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() - timedelta(days=10)).strftime('%Y-%m-%d')"/>
+            <field name="priority">1</field>
+        </record>
+
+        <record id="task_erp_3" model="project.task">
+            <field name="name">Data Migration Scripts</field>
+            <field name="project_id" ref="demo_project_erp"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() + timedelta(days=15)).strftime('%Y-%m-%d')"/>
+            <field name="priority">2</field>
+        </record>
+
+        <record id="task_erp_4" model="project.task">
+            <field name="name">User Training Sessions</field>
+            <field name="project_id" ref="demo_project_erp"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() + timedelta(days=60)).strftime('%Y-%m-%d')"/>
+            <field name="priority">1</field>
+        </record>
+
+        <!-- Website Tasks -->
+        <record id="task_web_1" model="project.task">
+            <field name="name">Content Audit</field>
+            <field name="project_id" ref="demo_project_website"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() - timedelta(days=5)).strftime('%Y-%m-%d')"/>
+            <field name="priority">0</field>
+        </record>
+
+        <record id="task_web_2" model="project.task">
+            <field name="name">New Design Prototypes</field>
+            <field name="project_id" ref="demo_project_website"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() + timedelta(days=5)).strftime('%Y-%m-%d')"/>
+            <field name="priority">2</field>
+        </record>
+
+        <record id="task_web_3" model="project.task">
+            <field name="name">Frontend Development</field>
+            <field name="project_id" ref="demo_project_website"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() + timedelta(days=20)).strftime('%Y-%m-%d')"/>
+            <field name="priority">1</field>
+        </record>
+
+        <record id="task_web_4" model="project.task">
+            <field name="name">SEO Optimization</field>
+            <field name="project_id" ref="demo_project_website"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() + timedelta(days=30)).strftime('%Y-%m-%d')"/>
+            <field name="priority">0</field>
+        </record>
+
+        <!-- Migration Tasks -->
+        <record id="task_mig_1" model="project.task">
+            <field name="name">Source System Analysis</field>
+            <field name="project_id" ref="demo_project_migration"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() + timedelta(days=10)).strftime('%Y-%m-%d')"/>
+            <field name="priority">2</field>
+        </record>
+
+        <record id="task_mig_2" model="project.task">
+            <field name="name">Data Mapping Design</field>
+            <field name="project_id" ref="demo_project_migration"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() + timedelta(days=25)).strftime('%Y-%m-%d')"/>
+            <field name="priority">1</field>
+        </record>
+
+        <!-- Security Tasks -->
+        <record id="task_sec_1" model="project.task">
+            <field name="name">Vulnerability Scanning</field>
+            <field name="project_id" ref="demo_project_security"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() - timedelta(days=2)).strftime('%Y-%m-%d')"/>
+            <field name="priority">2</field>
+        </record>
+
+        <record id="task_sec_2" model="project.task">
+            <field name="name">Penetration Testing</field>
+            <field name="project_id" ref="demo_project_security"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() + timedelta(days=5)).strftime('%Y-%m-%d')"/>
+            <field name="priority">2</field>
+        </record>
+
+        <record id="task_sec_3" model="project.task">
+            <field name="name">Security Report Documentation</field>
+            <field name="project_id" ref="demo_project_security"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() + timedelta(days=15)).strftime('%Y-%m-%d')"/>
+            <field name="priority">1</field>
+        </record>
+
+        <!-- Completed Project Tasks -->
+        <record id="task_comp_1" model="project.task">
+            <field name="name">Portal Development</field>
+            <field name="project_id" ref="demo_project_completed"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() - timedelta(days=60)).strftime('%Y-%m-%d')"/>
+            <field name="priority">0</field>
+        </record>
+
+        <record id="task_comp_2" model="project.task">
+            <field name="name">Portal Testing</field>
+            <field name="project_id" ref="demo_project_completed"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() - timedelta(days=30)).strftime('%Y-%m-%d')"/>
+            <field name="priority">0</field>
+        </record>
+
+        <record id="task_comp_3" model="project.task">
+            <field name="name">Portal Deployment</field>
+            <field name="project_id" ref="demo_project_completed"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+            <field name="date_deadline" eval="(DateTime.now() - timedelta(days=15)).strftime('%Y-%m-%d')"/>
+            <field name="priority">0</field>
+        </record>
+
+    </data>
+</odoo>

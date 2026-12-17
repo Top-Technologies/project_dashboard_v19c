@@ -37,7 +37,7 @@
                         </list>
                     </field>
                 </page>
-                <page string="Client Pending Actions" name="client_actions">
+                <page string="Client Pending Actions" name="client_actions" invisible="x_project_type != 'client'">
                     <field name="x_client_action_ids">
                         <list editable="bottom">
                             <field name="is_done" widget="boolean_toggle"/>
@@ -50,6 +50,30 @@
                                    decoration-danger="status == 'rejected'"/>
                             <field name="assigned_partner_id"/>
                             <field name="notes"/>
+                        </list>
+                    </field>
+                </page>
+                <page string="Requests" name="internal_requests" invisible="x_project_type != 'internal'">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-bold text-muted small"><i class="fa fa-paper-plane me-1"/> Internal Requirements &amp; Requests</span>
+                    </div>
+                    <field name="x_internal_request_ids">
+                        <list editable="bottom">
+                            <field name="name" string="Requirement / Request"/>
+                            <field name="priority" widget="badge"
+                                   decoration-danger="priority == 'high'"
+                                   decoration-warning="priority == 'medium'"
+                                   decoration-success="priority == 'low'"/>
+                            <field name="category"/>
+                            <field name="user_ids" widget="many2many_tags" string="Assignees"/>
+                            <field name="date_start" string="Starting Date"/>
+                            <field name="date_deadline" string="Deadline"/>
+                            <field name="status" widget="badge"
+                                   decoration-info="status == 'new'"
+                                   decoration-warning="status == 'in_progress'"
+                                   decoration-success="status == 'done'"
+                                   decoration-danger="status == 'cancelled'"/>
+                            <field name="description" string="Description" optional="hide"/>
                         </list>
                     </field>
                 </page>

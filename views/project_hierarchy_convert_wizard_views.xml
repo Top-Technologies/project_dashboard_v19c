@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_project_hierarchy_convert_wizard_form" model="ir.ui.view">
+        <field name="name">project.hierarchy.convert.wizard.form</field>
+        <field name="model">project.hierarchy.convert.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Convert Project / Parent Task / Subtask">
+                <group>
+                    <group string="Source">
+                        <field name="source_type" widget="radio"/>
+                        <field name="source_task_id"
+                               invisible="source_type != 'task'"
+                               required="source_type == 'task'"/>
+                        <field name="source_project_id"
+                               invisible="source_type != 'project'"
+                               required="source_type == 'project'"/>
+                    </group>
+                    <group string="Target">
+                        <field name="target_level"/>
+                        <field name="target_project_type"
+                               invisible="target_level != 'project'"
+                               required="target_level == 'project'"/>
+                        <field name="target_project_id"
+                               invisible="target_level != 'parent_task'"
+                               required="source_type == 'project' and target_level == 'parent_task'"/>
+                        <field name="target_parent_task_id"
+                               invisible="target_level != 'subtask'"
+                               required="target_level == 'subtask'"/>
+                        <field name="archive_source"
+                               invisible="(source_type == 'task' and target_level != 'project') or (source_type == 'project' and target_level == 'project')"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_convert" string="Convert" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_project_hierarchy_convert_wizard" model="ir.actions.act_window">
+        <field name="name">Convert Project / Task</field>
+        <field name="res_model">project.hierarchy.convert.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_project_hierarchy_convert"
+              name="Convert Project / Task"
+              parent="project.menu_project_config"
+              action="action_project_hierarchy_convert_wizard"
+              sequence="95"
+              groups="project.group_project_manager"/>
+</odoo>

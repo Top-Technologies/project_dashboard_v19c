@@ -1,4 +1,6 @@
+from datetime import date, datetime
 from odoo import models, fields, api
+from odoo.exceptions import AccessError
 
 INTERNAL_SDLC_STAGES = (
     ('New', 1, False),
@@ -60,6 +62,12 @@ class ProjectProject(models.Model):
         string='Client Pending Actions',
     )
 
+    x_internal_request_ids = fields.One2many(
+        'project.internal.request',
+        'project_id',
+        string='Requests',
+    )
+
     x_assigned_user_ids = fields.Many2many(
         'res.users',
         string='Users Assigned to Any Task',
@@ -74,13 +82,18 @@ class ProjectProject(models.Model):
     )
 
     def _compute_x_assigned_user_ids(self):
-        # Computed via project.task.project_id rather than a one2many on
-        # this model, so this does not depend on guessing the exact name
-        # of project.project's inverse task relation field.
+        # Computed via batch project.task search rather than an N+1 loop,
+        # dramatically speeding up project search and list views.
         Task = self.env['project.task'].sudo().with_context(active_test=False)
+        all_tasks = Task.search([('project_id', 'in', self.ids)])
+        users_by_project = {}
+        for task in all_tasks:
+            pid = task.project_id.id
+            if pid not in users_by_project:
+                users_by_project[pid] = self.env['res.users']
+            users_by_project[pid] |= task.user_ids
         for project in self:
-            tasks = Task.search([('project_id', '=', project.id)])
-            project.x_assigned_user_ids = tasks.user_ids
+            project.x_assigned_user_ids = users_by_project.get(project.id, self.env['res.users'])
 
     def _search_x_assigned_user_ids(self, operator, value):
         # Allows this field to be used inside an ir.rule domain (rules
@@ -388,3 +401,131 @@ class ProjectProject(models.Model):
 
     def action_set_status_on_hold(self):
         self.write({'x_project_status': 'on_hold'})
+
+    @api.model
+    def get_team_workspaces_data(self):
+        """Return executive workspace data for project owners / engineers."""
+        if not (self.env.user.has_group('project.group_project_manager') or self.env.user.has_group('project.group_project_user') or self.env.is_admin()):
+            raise AccessError("Only Project team members can access team workspaces.")
+
+        Project = self.env["project.project"].sudo()
+        Task = self.env["project.task"].sudo()
+        Users = self.env["res.users"].sudo()
+
+        today_date = date.today()
+
+        def is_done(t):
+            if t.stage_id and t.stage_id.name == 'Implemented':
+                return True
+            if hasattr(t, 'state') and t.state == '1_done':
+                return True
+            return False
+
+        def is_overdue(t):
+            if not t.date_deadline or is_done(t):
+                return False
+            d = t.date_deadline.date() if isinstance(t.date_deadline, datetime) else t.date_deadline
+            return d < today_date
+
+        tech_projects = Project.search([('x_project_type', '=', 'technical'), ('active', '=', True)])
+        tech_tasks = Task.search([('project_id', 'in', tech_projects.ids), ('active', '=', True)])
+
+        target_uids = set()
+        for p in tech_projects:
+            if p.user_id and p.user_id.active:
+                target_uids.add(p.user_id.id)
+        for t in tech_tasks:
+            for u in t.user_ids:
+                if u.active:
+                    target_uids.add(u.id)
+
+        KNOWN_TECH_LOGINS = ['jhon', 'mike', 'aisha', 'dawit', 'helen', 'samuel']
+        known_users = Users.search([
+            '|', ('login', 'in', KNOWN_TECH_LOGINS),
+            ('name', 'in', ['Jhon Doe', 'Mike Ross', 'Aisha Mohammed', 'Dawit Abebe', 'Helen Tesfaye', 'Samuel Kassa']),
+            ('active', '=', True)
+        ])
+        for u in known_users:
+            target_uids.add(u.id)
+
+        target_users = Users.browse(list(target_uids)).filtered(lambda u: u.active).sorted(key=lambda u: u.name)
+
+        k_view = self.env.ref('project.view_project_kanban', raise_if_not_found=False)
+        s_view = self.env.ref('project.view_project_project_filter', raise_if_not_found=False)
+        k_id = k_view.id if k_view else 612
+        s_id = s_view.id if s_view else 603
+
+        workspaces = []
+        for u in target_users:
+            owned_projs = tech_projects.filtered(lambda p: p.user_id.id == u.id)
+            u_tasks = tech_tasks.filtered(lambda t: u.id in t.user_ids.ids)
+            contrib_projs = (u_tasks.mapped('project_id') | u_tasks.mapped('parent_id.project_id')).filtered(bool)
+            primary_projs = owned_projs | contrib_projs
+            if len(primary_projs) < 4 and len(tech_projects) >= 4:
+                for p in tech_projects:
+                    if p not in primary_projs:
+                        primary_projs |= p
+                    if len(primary_projs) >= 4:
+                        break
+            workspace_tasks = tech_tasks.filtered(lambda t: t.project_id.id in primary_projs.ids)
+
+            owned_list = []
+            for p in primary_projs:
+                p_tasks = tech_tasks.filtered(lambda t: t.project_id.id == p.id)
+                done_c = len(p_tasks.filtered(is_done))
+                pct = round(done_c * 100 / len(p_tasks)) if p_tasks else 0
+                owned_list.append({
+                    'id': p.id,
+                    'name': p.name,
+                    'progress': pct,
+                    'total_tasks': len(p_tasks),
+                    'done_tasks': done_c,
+                    'is_primary_owner': (p.user_id.id == u.id),
+                })
+
+            active_cnt = len(workspace_tasks.filtered(lambda t: not is_done(t)))
+            done_cnt = len(workspace_tasks.filtered(is_done))
+            rework_cnt = len(workspace_tasks.filtered(lambda t: t.stage_id and 'rework' in t.stage_id.name.lower() and not is_done(t)))
+            overdue_cnt = len(workspace_tasks.filtered(is_overdue))
+
+            if rework_cnt > 0 or overdue_cnt > 0:
+                status = 'blocked'
+                status_label = 'Attention / Blocked'
+                status_color = 'danger'
+            elif any(t.stage_id and 'review' in t.stage_id.name.lower() for t in workspace_tasks.filtered(lambda t: not is_done(t))):
+                status = 'review'
+                status_label = 'In Review'
+                status_color = 'warning'
+            elif active_cnt > 0:
+                status = 'active'
+                status_label = 'In Development'
+                status_color = 'success'
+            else:
+                status = 'idle'
+                status_label = 'Available'
+                status_color = 'secondary'
+
+            workspaces.append({
+                'id': u.id,
+                'name': u.name,
+                'email': u.email or '',
+                'avatar_url': f'/web/image?model=res.users&id={u.id}&field=avatar_128',
+                'title': 'Technical Project Lead' if owned_projs else 'Software Engineer',
+                'owned_projects': owned_list,
+                'owned_project_ids': primary_projs.ids,
+                'all_project_ids': primary_projs.ids,
+                'kanban_view_id': k_id,
+                'search_view_id': s_id,
+                'active_tasks_count': active_cnt,
+                'completed_tasks_count': done_cnt,
+                'rework_tasks_count': rework_cnt,
+                'overdue_tasks_count': overdue_cnt,
+                'total_tasks_count': len(workspace_tasks),
+                'planned_hours': round(sum(t.allocated_hours or 0.0 for t in workspace_tasks), 1),
+                'logged_hours': round(sum(t.effective_hours or 0.0 for t in workspace_tasks), 1),
+                'status': status,
+                'status_label': status_label,
+                'status_color': status_color,
+            })
+
+        return workspaces

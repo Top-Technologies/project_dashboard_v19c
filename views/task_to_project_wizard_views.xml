@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_task_to_project_wizard_form" model="ir.ui.view">
+        <field name="name">project.task.to.project.wizard.form</field>
+        <field name="model">project.task.to.project.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Convert Task to Project">
+                <group>
+                    <group>
+                        <field name="task_id"/>
+                        <field name="project_name"/>
+                        <field name="project_type"/>
+                    </group>
+                    <group>
+                        <field name="user_id"/>
+                        <field name="archive_source_task"/>
+                    </group>
+                </group>
+
+                <separator string="Subtasks: Choose Which Become Main Tasks vs. Stay as Subtasks"/>
+                <field name="line_ids">
+                    <list editable="bottom" create="0" delete="0">
+                        <field name="subtask_id"/>
+                        <field name="promote_to_main" widget="boolean_toggle"/>
+                        <field name="parent_subtask_id"
+                               invisible="promote_to_main"
+                               required="not promote_to_main"/>
+                    </list>
+                </field>
+
+                <footer>
+                    <button name="action_convert" string="Convert to Project" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Adds "Convert to Project" inside the Action (gear) menu on any Task -->
+    <record id="action_convert_task_to_project_wizard" model="ir.actions.act_window">
+        <field name="name">Convert to Project</field>
+        <field name="res_model">project.task.to.project.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="project.model_project_task"/>
+        <field name="binding_view_types">form</field>
+    </record>
+
+</odoo>
+

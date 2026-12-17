@@ -70,7 +70,6 @@ class ProjectRiskIssue(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        self._ensure_columns_exist()
         for vals in vals_list:
             if not vals.get('submitted_date'):
                 vals['submitted_date'] = fields.Date.context_today(self)
@@ -81,7 +80,6 @@ class ProjectRiskIssue(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
-        self._ensure_columns_exist()
         if 'status' in vals:
             vals = dict(vals)
 

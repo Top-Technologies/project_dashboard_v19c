@@ -4,7 +4,11 @@
         <field name="name">project.task.form.inherit.client.actions</field>
         <field name="model">project.task</field>
         <field name="inherit_id" ref="project.view_task_form2"/>
+        <field name="priority">99</field>
         <field name="arch" type="xml">
+            <xpath expr="//notebook" position="before">
+                <field name="x_project_type" invisible="1"/>
+            </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Client Actions" name="client_actions">
                     <field name="client_action_ids" context="{'default_project_id': project_id, 'default_task_id': id}">
@@ -32,6 +36,23 @@
                             <field name="target_date"/>
                             <field name="submitted_date"/>
                             <field name="closed_date"/>
+                        </list>
+                    </field>
+                </page>
+                <page string="Requests" name="project_requests" invisible="x_project_type != 'internal'">
+                    <field name="project_internal_request_ids" context="{'default_project_id': project_id}">
+                        <list editable="bottom">
+                            <field name="project_id" column_invisible="1"/>
+                            <field name="name" string="Requirement / Request"/>
+                            <field name="user_ids" widget="many2many_tags" string="Assignees"/>
+                            <field name="date_start" string="Starting Date"/>
+                            <field name="date_deadline" string="Deadline"/>
+                            <field name="description" string="Description of Requirement"/>
+                            <field name="status" widget="badge"
+                                   decoration-info="status == 'new'"
+                                   decoration-warning="status == 'in_progress'"
+                                   decoration-success="status == 'done'"
+                                   decoration-danger="status == 'cancelled'"/>
                         </list>
                     </field>
                 </page>

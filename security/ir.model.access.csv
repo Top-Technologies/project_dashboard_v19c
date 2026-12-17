@@ -5,3 +5,7 @@ access_project_task_type_dashboard_user,project.task.type.dashboard.user,project
 access_project_milestone_dashboard_user,project.milestone.dashboard.user,project.model_project_milestone,project.group_project_user,1,1,1,1
 access_project_risk_issue_user,project.risk.issue.user,project_dashboard_v19c.model_project_risk_issue,project.group_project_user,1,1,1,1
 access_project_client_action_user,project.client.action.user,project_dashboard_v19c.model_project_client_action,project.group_project_user,1,1,1,1
+access_project_internal_request_user,project.internal.request.user,project_dashboard_v19c.model_project_internal_request,project.group_project_user,1,1,1,1
+access_task_to_project_wizard_user,task.to.project.wizard.user,model_project_task_to_project_wizard,project.group_project_user,1,1,1,1
+access_task_to_project_wizard_line_user,task.to.project.wizard.line.user,model_project_task_to_project_wizard_line,project.group_project_user,1,1,1,1
+access_project_hierarchy_convert_wizard_manager,project.hierarchy.convert.wizard manager,model_project_hierarchy_convert_wizard,project.group_project_manager,1,1,1,1

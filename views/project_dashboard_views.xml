@@ -1,15 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
+    <!-- Classic Client & Internal Dashboard -->
     <record id="action_project_dashboard" model="ir.actions.client">
-        <field name="name">Project Dashboard</field>
+        <field name="name">Client &amp; Internal Dashboard</field>
         <field name="tag">project_dashboard_v19c</field>
         <field name="target">current</field>
     </record>
 
+    <!-- Classic Project Detail Drill-Down (used by Client & Internal Dashboard) -->
     <record id="action_project_detail_dashboard" model="ir.actions.client">
         <field name="name">Project Detail Dashboard</field>
         <field name="tag">project_detail_dashboard_v19c</field>
+        <field name="target">current</field>
+    </record>
+
+    <!-- New Modernized Technical Dashboard (overwrites old action ID cleanly) -->
+    <record id="action_project_dashboard_technical" model="ir.actions.client">
+        <field name="name">Technical Dashboard</field>
+        <field name="tag">project_technical_dashboard_v19</field>
         <field name="target">current</field>
     </record>
 

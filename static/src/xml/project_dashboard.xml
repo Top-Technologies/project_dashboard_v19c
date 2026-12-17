@@ -24,15 +24,14 @@
                         <button type="button" 
                                 t-att-class="'btn btn-sm ' + (state.projectType === 'internal' ? 'btn-primary' : 'btn-outline-primary')"
                                 t-on-click="() => this.setProjectType('internal')">Internal Projects</button>
-                        <button type="button" 
-                                t-att-class="'btn btn-sm ' + (state.projectType === 'technical' ? 'btn-primary' : 'btn-outline-primary')"
-                                t-on-click="() => this.setProjectType('technical')">Technical Projects</button>
                     </div>
                 </div>
                 <div class="pd_header_right">
-                    <select t-if="state.projectType === 'technical'" class="form-select form-select-sm d-inline-block me-2 pd_header_select" t-att-value="state.dateFilter" t-on-change="onDateFilterChange" aria-label="Filter technical dashboard by date">
+                    <select t-if="state.projectType === 'technical' || state.projectType === 'internal'" class="form-select form-select-sm d-inline-block me-2 pd_header_select" t-att-value="state.dateFilter" t-on-change="onDateFilterChange" aria-label="Filter dashboard by date">
                         <option value="month">This Month</option>
                         <option value="day">Today</option>
+                        <option value="week">This Week</option>
+                        <option value="quarter">This Quarter</option>
                         <option value="year">This Year</option>
                         <option value="all">All Time</option>
                     </select>
@@ -317,7 +316,7 @@
                 </t>
 
                 <!-- ════════════════════════════════════════════════════════ -->
-                <!-- INTERNAL DASHBOARD (UPLOADED FILE ORIGINAL LAYOUT)        -->
+                <!-- INTERNAL DASHBOARD (LAYOUT V2)                            -->
                 <!-- ════════════════════════════════════════════════════════ -->
                 <t t-elif="state.projectType === 'internal'">
                     <t t-if="state.data and state.data.kpis and state.data.kpis.total_projects === 0">
@@ -332,317 +331,635 @@
                     </t>
                     <t t-elif="state.data and state.data.kpis">
 
-                    <!-- ── KPI Cards ── -->
-                    <div class="pd_kpi_row">
-                        <div class="pd_kpi_card pd_kpi_clickable" t-on-click="onKpiTotalProjectsClick">
-                            <div class="pd_kpi_label">Total Projects</div>
-                            <div class="pd_kpi_value">
-                                <t t-esc="state.data.kpis.total_projects"/>
+                    <!-- ── KPI Cards v2 with wave + trend ── -->
+                    <div class="pd_internal_kpi_grid">
+                        <!-- 1. Total Projects -->
+                        <div class="pd_kpi_card_v2 pd_kpi_v2_blue pd_row_clickable" t-on-click="onKpiTotalProjectsClick">
+                            <div class="pd_kpi_v2_top">
+                                <div class="pd_kpi_v2_icon"><i class="fa fa-folder-open"/></div>
+                                <div class="pd_kpi_v2_info">
+                                    <span class="pd_kpi_v2_label">Total Projects</span>
+                                    <div class="pd_kpi_v2_value"><t t-esc="state.data.kpis.total_projects"/></div>
+                                </div>
+                                <div t-att-class="'pd_kpi_v2_trend ' + (state.data.kpis.total_projects_trend_class || 'pd_trend_neutral')" t-att-title="state.data.kpis.total_projects_trend_title || ''">
+                                    <i t-att-class="'fa ' + (state.data.kpis.total_projects_trend_icon || 'fa-arrow-right')"/> <t t-esc="state.data.kpis.total_projects_trend"/>
+                                </div>
                             </div>
-                            <i class="fa fa-folder-open pd_kpi_icon text-primary"/>
+                            <svg class="pd_kpi_v2_wave" viewBox="0 0 100 24" preserveAspectRatio="none">
+                                <path d="M0,15 C25,5 45,22 70,10 C85,4 92,16 100,8 L100,24 L0,24 Z" fill="rgba(59,130,246,0.12)"/>
+                                <path d="M0,15 C25,5 45,22 70,10 C85,4 92,16 100,8" fill="none" stroke="#3b82f6" stroke-width="2"/>
+                            </svg>
                         </div>
-                        <div class="pd_kpi_card pd_kpi_clickable" t-on-click="onKpiActiveProjectsClick">
-                            <div class="pd_kpi_label">Active Projects</div>
-                            <div class="pd_kpi_value text-warning">
-                                <t t-esc="state.data.kpis.active_projects"/>
+                        <!-- 2. Active Projects -->
+                        <div class="pd_kpi_card_v2 pd_kpi_v2_green pd_row_clickable" t-on-click="onKpiActiveProjectsClick">
+                            <div class="pd_kpi_v2_top">
+                                <div class="pd_kpi_v2_icon"><i class="fa fa-play"/></div>
+                                <div class="pd_kpi_v2_info">
+                                    <span class="pd_kpi_v2_label">Active Projects</span>
+                                    <div class="pd_kpi_v2_value"><t t-esc="state.data.kpis.active_projects"/></div>
+                                </div>
+                                <div t-att-class="'pd_kpi_v2_trend ' + (state.data.kpis.active_projects_trend_class || 'pd_trend_neutral')" t-att-title="state.data.kpis.active_projects_trend_title || ''">
+                                    <i t-att-class="'fa ' + (state.data.kpis.active_projects_trend_icon || 'fa-arrow-right')"/> <t t-esc="state.data.kpis.active_projects_trend"/>
+                                </div>
                             </div>
-                            <i class="fa fa-play-circle pd_kpi_icon text-warning"/>
+                            <svg class="pd_kpi_v2_wave" viewBox="0 0 100 24" preserveAspectRatio="none">
+                                <path d="M0,14 C25,4 45,20 70,8 C85,3 92,14 100,6 L100,24 L0,24 Z" fill="rgba(34,197,94,0.12)"/>
+                                <path d="M0,14 C25,4 45,20 70,8 C85,3 92,14 100,6" fill="none" stroke="#22c55e" stroke-width="2"/>
+                            </svg>
                         </div>
-                        <div class="pd_kpi_card pd_kpi_clickable" t-on-click="onKpiOnHoldProjectsClick">
-                            <div class="pd_kpi_label">On Hold Projects</div>
-                            <div class="pd_kpi_value text-secondary">
-                                <t t-esc="state.data.kpis.on_hold_projects"/>
+                        <!-- 3. On Hold -->
+                        <div class="pd_kpi_card_v2 pd_kpi_v2_orange pd_row_clickable" t-on-click="onKpiOnHoldProjectsClick">
+                            <div class="pd_kpi_v2_top">
+                                <div class="pd_kpi_v2_icon"><i class="fa fa-pause"/></div>
+                                <div class="pd_kpi_v2_info">
+                                    <span class="pd_kpi_v2_label">On Hold</span>
+                                    <div class="pd_kpi_v2_value"><t t-esc="state.data.kpis.on_hold_projects"/></div>
+                                </div>
+                                <div t-att-class="'pd_kpi_v2_trend ' + (state.data.kpis.on_hold_projects_trend_class || 'pd_trend_neutral')" t-att-title="state.data.kpis.on_hold_projects_trend_title || ''">
+                                    <i t-att-class="'fa ' + (state.data.kpis.on_hold_projects_trend_icon || 'fa-arrow-right')"/> <t t-esc="state.data.kpis.on_hold_projects_trend"/>
+                                </div>
                             </div>
-                            <i class="fa fa-pause-circle pd_kpi_icon text-secondary"/>
+                            <svg class="pd_kpi_v2_wave" viewBox="0 0 100 24" preserveAspectRatio="none">
+                                <path d="M0,16 C25,12 50,18 75,14 C88,11 95,15 100,12 L100,24 L0,24 Z" fill="rgba(245,158,11,0.12)"/>
+                                <path d="M0,16 C25,12 50,18 75,14 C88,11 95,15 100,12" fill="none" stroke="#f59e0b" stroke-width="2"/>
+                            </svg>
                         </div>
-                        <div class="pd_kpi_card pd_kpi_clickable" t-on-click="onKpiCompletedProjectsClick">
-                            <div class="pd_kpi_label">Completed Projects</div>
-                            <div class="pd_kpi_value text-success">
-                                <t t-esc="state.data.kpis.completed_projects"/>
+                        <!-- 4. Completed -->
+                        <div class="pd_kpi_card_v2 pd_kpi_v2_teal pd_row_clickable" t-on-click="onKpiCompletedProjectsClick">
+                            <div class="pd_kpi_v2_top">
+                                <div class="pd_kpi_v2_icon"><i class="fa fa-check-circle"/></div>
+                                <div class="pd_kpi_v2_info">
+                                    <span class="pd_kpi_v2_label">Completed</span>
+                                    <div class="pd_kpi_v2_value"><t t-esc="state.data.kpis.completed_projects"/></div>
+                                </div>
+                                <div t-att-class="'pd_kpi_v2_trend ' + (state.data.kpis.completed_projects_trend_class || 'pd_trend_neutral')" t-att-title="state.data.kpis.completed_projects_trend_title || ''">
+                                    <i t-att-class="'fa ' + (state.data.kpis.completed_projects_trend_icon || 'fa-arrow-right')"/> <t t-esc="state.data.kpis.completed_projects_trend"/>
+                                </div>
                             </div>
-                            <i class="fa fa-check-circle pd_kpi_icon text-success"/>
+                            <svg class="pd_kpi_v2_wave" viewBox="0 0 100 24" preserveAspectRatio="none">
+                                <path d="M0,15 C25,8 50,20 75,12 C88,8 95,14 100,10 L100,24 L0,24 Z" fill="rgba(20,184,166,0.12)"/>
+                                <path d="M0,15 C25,8 50,20 75,12 C88,8 95,14 100,10" fill="none" stroke="#14b8a6" stroke-width="2"/>
+                            </svg>
                         </div>
-                        <div class="pd_kpi_card pd_kpi_danger pd_kpi_clickable" t-on-click="onKpiCancelledProjectsClick">
-                            <div class="pd_kpi_label">Cancelled Projects</div>
-                            <div class="pd_kpi_value text-danger">
-                                <t t-esc="state.data.kpis.cancelled_projects"/>
+                        <!-- 5. Total Tasks -->
+                        <div class="pd_kpi_card_v2 pd_kpi_v2_purple pd_row_clickable" t-on-click="onKpiTotalTasksClick">
+                            <div class="pd_kpi_v2_top">
+                                <div class="pd_kpi_v2_icon"><i class="fa fa-tasks"/></div>
+                                <div class="pd_kpi_v2_info">
+                                    <span class="pd_kpi_v2_label">Total Tasks</span>
+                                    <div class="pd_kpi_v2_value"><t t-esc="state.data.kpis.total_tasks"/></div>
+                                </div>
+                                <div t-att-class="'pd_kpi_v2_trend ' + (state.data.kpis.total_tasks_trend_class || 'pd_trend_neutral')" t-att-title="state.data.kpis.total_tasks_trend_title || ''">
+                                    <i t-att-class="'fa ' + (state.data.kpis.total_tasks_trend_icon || 'fa-arrow-right')"/> <t t-esc="state.data.kpis.total_tasks_trend"/>
+                                </div>
                             </div>
-                            <i class="fa fa-ban pd_kpi_icon text-danger"/>
+                            <svg class="pd_kpi_v2_wave" viewBox="0 0 100 24" preserveAspectRatio="none">
+                                <path d="M0,13 C20,6 40,19 65,9 C80,4 90,15 100,7 L100,24 L0,24 Z" fill="rgba(139,92,246,0.12)"/>
+                                <path d="M0,13 C20,6 40,19 65,9 C80,4 90,15 100,7" fill="none" stroke="#8b5cf6" stroke-width="2"/>
+                            </svg>
                         </div>
-                        <div class="pd_kpi_card pd_kpi_clickable" t-on-click="onKpiTotalTasksClick">
-                            <div class="pd_kpi_label">Total Tasks</div>
-                            <div class="pd_kpi_value">
-                                <t t-esc="state.data.kpis.total_tasks"/>
+                        <!-- 6. Overdue Tasks -->
+                        <div class="pd_kpi_card_v2 pd_kpi_v2_red pd_row_clickable" t-on-click="onKpiOverdueTasksClick">
+                            <div class="pd_kpi_v2_top">
+                                <div class="pd_kpi_v2_icon"><i class="fa fa-clock-o"/></div>
+                                <div class="pd_kpi_v2_info">
+                                    <span class="pd_kpi_v2_label">Overdue Tasks</span>
+                                    <div class="pd_kpi_v2_value"><t t-esc="state.data.kpis.overdue_tasks"/></div>
+                                </div>
+                                <div t-att-class="'pd_kpi_v2_trend ' + (state.data.kpis.overdue_tasks_trend_class || 'pd_trend_neutral')" t-att-title="state.data.kpis.overdue_tasks_trend_title || ''">
+                                    <i t-att-class="'fa ' + (state.data.kpis.overdue_tasks_trend_icon || 'fa-arrow-right')"/> <t t-esc="state.data.kpis.overdue_tasks_trend"/>
+                                </div>
                             </div>
-                            <i class="fa fa-tasks pd_kpi_icon text-info"/>
-                        </div>
-                        <div class="pd_kpi_card pd_kpi_danger pd_kpi_clickable" t-on-click="onKpiOverdueTasksClick">
-                            <div class="pd_kpi_label">Overdue Tasks</div>
-                            <div class="pd_kpi_value text-danger">
-                                <t t-esc="state.data.kpis.overdue_tasks"/>
-                            </div>
-                            <i class="fa fa-clock-o pd_kpi_icon text-danger"/>
+                            <svg class="pd_kpi_v2_wave" viewBox="0 0 100 24" preserveAspectRatio="none">
+                                <path d="M0,15 C25,8 50,20 75,12 C88,8 95,14 100,10 L100,24 L0,24 Z" fill="rgba(239,68,68,0.12)"/>
+                                <path d="M0,15 C25,8 50,20 75,12 C88,8 95,14 100,10" fill="none" stroke="#ef4444" stroke-width="2"/>
+                            </svg>
                         </div>
                     </div>
 
-                    <!-- ── Charts Row ── -->
-                    <div class="pd_charts_row pd_two_charts">
-                        <div class="pd_chart_card">
-                            <div class="pd_card_title">Projects by Status</div>
-                            <div class="pd_chart_container">
-                                <canvas t-ref="chartProjectStatus" class="pd_canvas"/>
+                    <!-- ── Charts Row: Completion Ring + Tasks by Stage + Tasks by Project ── -->
+                    <div class="pd_internal_charts_row">
+                        <!-- Task Completion Ring -->
+                        <div class="pd_chart_card_v2">
+                            <div class="pd_chart_header_v2">
+                                <div class="pd_card_title_v2"><i class="fa fa-pie-chart text-success me-2"/>Task Completion</div>
                             </div>
-                            <div class="pd_chart_hint">Click a section to view those projects</div>
+                            <div class="pd_completion_ring_wrap">
+                                <div class="pd_chart_container" style="height:160px; position:relative;">
+                                    <canvas t-ref="chartProjectStatus" class="pd_canvas"/>
+                                    <div class="pd_ring_center_label">
+                                        <div class="pd_ring_pct"><t t-esc="state.data.task_status_overview ? state.data.task_status_overview.completed_pct : 0"/>%</div>
+                                        <div class="pd_ring_sub">Done</div>
+                                    </div>
+                                </div>
+                                <div class="pd_ring_legend">
+                                    <div class="pd_ring_leg_item pd_row_clickable" t-on-click="openCompletedTasks">
+                                        <span class="pd_ring_dot" style="background:#22c55e"/>
+                                        <span>Done: <b><t t-esc="state.data.task_status_overview ? state.data.task_status_overview.completed_count : 0"/></b></span>
+                                    </div>
+                                    <div class="pd_ring_leg_item pd_row_clickable" t-on-click="openRemainingTasks">
+                                        <span class="pd_ring_dot" style="background:#cbd5e1"/>
+                                        <span>Remaining: <b><t t-esc="state.data.task_status_overview ? state.data.task_status_overview.remaining_count : 0"/></b></span>
+                                    </div>
+                                    <div class="pd_ring_leg_item">
+                                        <span class="pd_ring_dot" style="background:#3b82f6"/>
+                                        <span>Total: <b><t t-esc="state.data.task_status_overview ? state.data.task_status_overview.total_tasks : 0"/></b></span>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <div class="pd_chart_card">
-                            <div class="pd_card_title">Tasks by Stage</div>
+                        <!-- Tasks by Stage -->
+                        <div class="pd_chart_card_v2">
+                            <div class="pd_chart_header_v2">
+                                <div class="pd_card_title_v2"><i class="fa fa-bar-chart text-primary me-2"/>Tasks by Stage</div>
+                                <div class="pd_chart_hint">Click a slice to drill in</div>
+                            </div>
                             <div class="pd_chart_container">
                                 <canvas t-ref="chartTaskStage" class="pd_canvas"/>
                             </div>
-                            <div class="pd_chart_hint">Click a section to view those tasks</div>
                         </div>
-                    </div>
-
-                    <!-- ── Middle Row: Top 5 + Resource Utilization ── -->
-                    <div class="pd_mid_row">
-                        <div class="pd_table_card pd_top5">
-                            <div class="pd_card_title">Top 5 Active Projects</div>
-                            <table class="pd_table">
-                                <thead>
-                                    <tr>
-                                        <th>Project</th>
-                                        <th>Progress</th>
-                                        <th>Tasks</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <t t-if="state.data.top_projects.length === 0">
-                                        <tr>
-                                            <td colspan="3" class="pd_empty">No active projects</td>
-                                        </tr>
-                                    </t>
-                                    <t t-foreach="state.data.top_projects" t-as="proj" t-key="proj_index">
-                                        <tr class="pd_row_clickable" t-on-click="() => this.onTopProjectClick(proj.id)">
-                                            <td class="pd_project_name">
-                                                <t t-esc="proj.name"/>
-                                            </td>
-                                            <td>
-                                                <div class="pd_progress_wrap">
-                                                    <div class="pd_progress_bar">
-                                                        <div class="pd_progress_fill" t-attf-style="width: {{ proj.progress }}%;"/>
-                                                    </div>
-                                                    <span class="pd_progress_pct">
-                                                        <t t-esc="proj.progress"/>
-    %
-                                                    </span>
-                                                </div>
-                                            </td>
-                                            <td class="pd_task_count">
-                                                <t t-esc="proj.done_tasks"/>
-    /                                            <t t-esc="proj.total_tasks"/>
-                                            </td>
-                                        </tr>
-                                    </t>
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <div class="pd_table_card pd_resource">
-                            <div class="pd_card_title">Resource Utilization</div>
-                            <table class="pd_table">
-                                <thead>
-                                    <tr>
-                                        <th>Assignee</th>
-                                        <th>Utilization</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <t t-if="state.data.resource_utilization.length === 0">
-                                        <tr>
-                                            <td colspan="2" class="pd_empty">No data</td>
-                                        </tr>
-                                    </t>
-                                    <t t-foreach="state.data.resource_utilization" t-as="res" t-key="res_index">
-                                        <tr class="pd_row_clickable" t-on-click="() => this.onResourceUtilizationClick(res.user_id, res.name)">
-                                            <td>
-                                                <t t-esc="res.name"/>
-                                            </td>
-                                            <td>
-                                                <div class="pd_progress_wrap">
-                                                    <div class="pd_progress_bar">
-                                                        <div t-attf-class="pd_progress_fill {{ res.utilization >= 90 ? 'pd_fill_danger' : res.utilization >= 70 ? 'pd_fill_warning' : '' }}" t-attf-style="width: {{ res.utilization }}%;"/>
-                                                    </div>
-                                                    <span class="pd_progress_pct">
-                                                        <t t-esc="res.utilization"/>
-    %
-                                                    </span>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    </t>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <!-- ── Bottom Row ── -->
-                    <div class="pd_bottom_row">
-
-                        <div class="pd_table_card">
-                            <div class="pd_card_title">Recently Created Tasks</div>
-                            <span class="pd_card_subtitle">Last 3 days</span>
-                            <div class="pd_activity_scroll">
-                                <t t-if="state.data.recent_activities.length === 0">
-                                    <div class="pd_empty">No tasks created in the last 3 days</div>
-                                </t>
-                                <t t-foreach="state.data.recent_activities" t-as="act" t-key="act_index">
-                                    <div class="pd_activity_row pd_row_clickable" t-on-click="() => this.onRecentTaskClick(act.id)">
-                                        <div class="pd_activity_avatar">
-                                            <t t-esc="act.name[0]"/>
-                                        </div>
-                                        <div class="pd_activity_body">
-                                            <strong>
-                                                <t t-esc="act.name"/>
-                                            </strong>
-                                            <span t-att-class="'pd_stage_badge ' + (act.stage === 'New' ? 'pd_stage_new' : act.stage === 'In Progress' ? 'pd_stage_inprogress' : act.stage === 'Done' ? 'pd_stage_done' : act.stage === 'Cancelled' ? 'pd_stage_cancelled' : 'pd_stage_unknown')">
-                                                <t t-esc="act.stage"/>
-                                            </span>
-                                            <br/>
-                                            <small class="text-muted">
-                                                <t t-esc="act.project"/>
-     •                                            <t t-esc="act.assignees"/>
-                                            </small>
-                                            <span class="pd_activity_date">
-                                                <t t-esc="act.created"/>
-                                            </span>
-                                        </div>
+                        <!-- Tasks by Project -->
+                        <div class="pd_chart_card_v2">
+                            <div class="pd_chart_header_v2">
+                                <div class="pd_card_title_v2"><i class="fa fa-folder text-warning me-2"/>Tasks by Project</div>
+                                <div class="pd_chart_hint">Click a slice to open tasks</div>
+                            </div>
+                            <div class="pd_chart_container" style="height:200px;">
+                                <canvas t-ref="chartInternalByProject" class="pd_canvas"/>
+                            </div>
+                            <div class="pd_int_proj_legend">
+                                <t t-foreach="state.data.tasks_by_project || []" t-as="p" t-key="p.project_id || p.name">
+                                    <div class="pd_int_proj_leg_item pd_row_clickable" t-on-click="() => this.openProjectTasks(p.project_id, p.name)">
+                                        <span class="pd_ring_dot" t-att-style="'background:' + p.color"/>
+                                        <span class="pd_int_proj_leg_name text-truncate"><t t-esc="p.name"/></span>
+                                        <span class="pd_int_proj_leg_cnt"><t t-esc="p.count"/></span>
                                     </div>
                                 </t>
                             </div>
                         </div>
+                    </div>
 
-                        <div class="pd_table_card">
-                            <div class="pd_card_title">Upcoming Deadlines</div>
-                            <table class="pd_table">
+                    <!-- ── Delivery Performance Panel ── -->
+                    <div class="pd_delivery_panel">
+                        <div class="pd_delivery_header">
+                            <span class="pd_card_title_v2"><i class="fa fa-line-chart text-primary me-2"/>Delivery Performance</span>
+                            <span class="pd_view_link" t-on-click="openAllPlannedTasks">View All <i class="fa fa-arrow-right ms-1"/></span>
+                        </div>
+                        <div class="pd_delivery_stats_row">
+                            <div class="pd_delivery_stat pd_row_clickable" t-on-click="openCompletedOnTimeTasks">
+                                <div class="pd_delivery_stat_val text-success"><t t-esc="state.data.delivery_reporting ? state.data.delivery_reporting.completed_on_time : 0"/></div>
+                                <div class="pd_delivery_stat_lbl">On Time</div>
+                                <div class="pd_delivery_stat_pct text-success"><t t-esc="state.data.delivery_reporting ? state.data.delivery_reporting.completed_on_time_pct : 0"/>%</div>
+                            </div>
+                            <div class="pd_delivery_stat pd_row_clickable" t-on-click="openCompletedDelayedTasks">
+                                <div class="pd_delivery_stat_val text-danger"><t t-esc="state.data.delivery_reporting ? state.data.delivery_reporting.completed_delayed : 0"/></div>
+                                <div class="pd_delivery_stat_lbl">Delayed</div>
+                                <div class="pd_delivery_stat_pct text-danger"><t t-esc="state.data.delivery_reporting ? state.data.delivery_reporting.completed_delayed_pct : 0"/>%</div>
+                            </div>
+                            <div class="pd_delivery_stat pd_row_clickable" t-on-click="openActiveOnTrackTasks">
+                                <div class="pd_delivery_stat_val text-primary"><t t-esc="state.data.delivery_reporting ? state.data.delivery_reporting.active_on_track : 0"/></div>
+                                <div class="pd_delivery_stat_lbl">On Track</div>
+                                <div class="pd_delivery_stat_pct text-primary"><t t-esc="state.data.delivery_reporting ? state.data.delivery_reporting.active_on_track_pct : 0"/>%</div>
+                            </div>
+                            <div class="pd_delivery_stat pd_row_clickable" t-on-click="openActiveOverdueTasks">
+                                <div class="pd_delivery_stat_val text-warning"><t t-esc="state.data.delivery_reporting ? state.data.delivery_reporting.active_overdue : 0"/></div>
+                                <div class="pd_delivery_stat_lbl">At Risk</div>
+                                <div class="pd_delivery_stat_pct text-warning"><t t-esc="state.data.delivery_reporting ? state.data.delivery_reporting.active_overdue_pct : 0"/>%</div>
+                            </div>
+                            <div class="pd_delivery_stat pd_row_clickable" t-on-click="openCancelledTasks">
+                                <div class="pd_delivery_stat_val text-secondary"><t t-esc="state.data.delivery_reporting ? state.data.delivery_reporting.cancelled : 0"/></div>
+                                <div class="pd_delivery_stat_lbl">Cancelled</div>
+                                <div class="pd_delivery_stat_pct text-secondary"><t t-esc="state.data.delivery_reporting ? state.data.delivery_reporting.cancelled_pct : 0"/>%</div>
+                            </div>
+                        </div>
+                        <div class="pd_delivery_bar_track">
+                            <div class="pd_delivery_bar_seg pd_seg_success" t-att-style="'width:' + (state.data.delivery_reporting ? state.data.delivery_reporting.bar_on_time_pct : 0) + '%'" t-att-title="'On Time: ' + (state.data.delivery_reporting ? state.data.delivery_reporting.bar_on_time_pct : 0) + '%'"/>
+                            <div class="pd_delivery_bar_seg pd_seg_primary" t-att-style="'width:' + (state.data.delivery_reporting ? state.data.delivery_reporting.bar_on_track_pct : 0) + '%'" t-att-title="'On Track: ' + (state.data.delivery_reporting ? state.data.delivery_reporting.bar_on_track_pct : 0) + '%'"/>
+                            <div class="pd_delivery_bar_seg pd_seg_warning" t-att-style="'width:' + (state.data.delivery_reporting ? state.data.delivery_reporting.bar_overdue_pct : 0) + '%'" t-att-title="'At Risk: ' + (state.data.delivery_reporting ? state.data.delivery_reporting.bar_overdue_pct : 0) + '%'"/>
+                            <div class="pd_delivery_bar_seg pd_seg_danger" t-att-style="'width:' + (state.data.delivery_reporting ? state.data.delivery_reporting.bar_delayed_pct : 0) + '%'" t-att-title="'Delayed: ' + (state.data.delivery_reporting ? state.data.delivery_reporting.bar_delayed_pct : 0) + '%'"/>
+                            <div class="pd_delivery_bar_seg pd_seg_muted" t-att-style="'width:' + (state.data.delivery_reporting ? state.data.delivery_reporting.bar_cancelled_pct : 0) + '%'" t-att-title="'Cancelled: ' + (state.data.delivery_reporting ? state.data.delivery_reporting.bar_cancelled_pct : 0) + '%'"/>
+                        </div>
+                    </div>
+
+                    <!-- ── Mid Row: Top 5 Projects (with health) + Resource Utilization ── -->
+                    <div class="pd_internal_mid_grid">
+                        <div class="pd_table_card_v2">
+                            <div class="pd_chart_header_v2">
+                                <div class="pd_card_title_v2"><i class="fa fa-trophy text-warning me-2"/>Top 5 Projects</div>
+                                <span class="pd_view_link" t-on-click="onKpiTotalProjectsClick">View All <i class="fa fa-arrow-right ms-1"/></span>
+                            </div>
+                            <table class="pd_table_v2">
                                 <thead>
                                     <tr>
-                                        <th>Task</th>
-                                        <th>Deadline</th>
-                                        <th>Days Left</th>
+                                        <th style="width:35%;">Project</th>
+                                        <th style="width:10%;">Health</th>
+                                        <th style="width:35%;">Progress</th>
+                                        <th style="width:20%;">Tasks</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <t t-if="state.data.upcoming_deadlines.length === 0">
-                                        <tr>
-                                            <td colspan="3" class="pd_empty">No upcoming deadlines</td>
-                                        </tr>
+                                    <t t-if="!state.data.top_projects || state.data.top_projects.length === 0">
+                                        <tr><td colspan="4" class="pd_empty_v2">No active projects</td></tr>
                                     </t>
-                                    <t t-foreach="state.data.upcoming_deadlines" t-as="d" t-key="d_index">
-                                        <tr class="pd_row_clickable" t-on-click="() => this.onUpcomingDeadlineClick(d.id)">
+                                    <t t-foreach="state.data.top_projects || []" t-as="proj" t-key="proj.id">
+                                        <tr class="pd_row_clickable" t-on-click="() => this.onTopProjectClick(proj.id)">
+                                            <td class="pd_project_name fw-semibold text-dark"><t t-esc="proj.name"/></td>
                                             <td>
-                                                <t t-esc="d.name"/>
-                                                <br/>
-                                                <small class="text-muted">
-                                                    <t t-esc="d.project"/>
-                                                </small>
+                                                <span t-att-class="'pd_health_dot pd_health_' + (proj.health_status || 'not_rated')" t-att-title="'Health: ' + (proj.health_status || 'Not Rated') + (proj.health_score ? ' (' + proj.health_score + '/100)' : '')"/>
                                             </td>
                                             <td>
-                                                <t t-esc="d.deadline"/>
+                                                <div class="pd_progress_wrap">
+                                                    <div class="pd_bar_track_v2">
+                                                        <div t-att-class="'pd_bar_fill_v2 ' + (proj.progress === 100 ? 'pd_fill_green' : proj.progress >= 50 ? 'pd_fill_blue' : 'pd_fill_orange')" t-att-style="'width:' + proj.progress + '%'"/>
+                                                    </div>
+                                                    <span class="pd_progress_pct ms-2"><t t-esc="proj.progress"/>%</span>
+                                                </div>
                                             </td>
-                                            <td t-att-class="d.days_left &lt;= 3 ? 'text-danger fw-bold' : d.days_left &lt;= 7 ? 'text-warning fw-bold' : 'text-success'">
-                                                <t t-esc="d.days_left"/>
-     days
-                                            </td>
+                                            <td class="text-muted"><t t-esc="proj.done_tasks"/>/<t t-esc="proj.total_tasks"/></td>
                                         </tr>
                                     </t>
                                 </tbody>
                             </table>
                         </div>
 
-                        <div class="pd_table_card">
-                            <div class="pd_card_title">Overdue Tasks</div>
-                            <table class="pd_table">
+                        <!-- Resource Utilization: open tasks = workload -->
+                        <div class="pd_table_card_v2">
+                            <div class="pd_chart_header_v2">
+                                <div class="pd_card_title_v2"><i class="fa fa-users text-info me-2"/>Team Workload</div>
+                                <span class="pd_view_link" t-on-click="onKpiTotalTasksClick">View Tasks <i class="fa fa-arrow-right ms-1"/></span>
+                            </div>
+                            <table class="pd_table_v2">
                                 <thead>
                                     <tr>
-                                        <th>Task</th>
-                                        <th>Project</th>
-                                        <th>Overdue By</th>
+                                        <th style="width:30%;">Assignee</th>
+                                        <th style="width:15%;">Open</th>
+                                        <th style="width:15%;">Done</th>
+                                        <th style="width:40%;">Workload</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <t t-if="state.data.overdue_task_data.length === 0">
-                                        <tr>
-                                            <td colspan="3" class="pd_empty">No overdue tasks 🎉</td>
-                                        </tr>
+                                    <t t-if="!state.data.resource_utilization || state.data.resource_utilization.length === 0">
+                                        <tr><td colspan="4" class="pd_empty_v2">No assignments</td></tr>
                                     </t>
-                                    <t t-foreach="state.data.overdue_task_data" t-as="ot" t-key="ot_index">
-                                        <tr class="pd_row_clickable" t-on-click="() => this.onOverdueTaskClick(ot.id)">
+                                    <t t-foreach="state.data.resource_utilization || []" t-as="res" t-key="res.user_id">
+                                        <tr class="pd_row_clickable" t-on-click="() => this.onResourceUtilizationClick(res.user_id, res.name)">
+                                            <td class="fw-semibold"><t t-esc="res.name"/></td>
+                                            <td class="text-warning fw-bold"><t t-esc="res.open_tasks || (res.total_tasks - res.done_tasks)"/></td>
+                                            <td class="text-success"><t t-esc="res.done_tasks"/></td>
                                             <td>
-                                                <t t-esc="ot.name"/>
+                                                <div class="pd_progress_wrap">
+                                                    <div class="pd_bar_track_v2">
+                                                        <div t-att-class="'pd_bar_fill_v2 ' + (res.utilization >= 90 ? 'pd_fill_red' : res.utilization >= 70 ? 'pd_fill_orange' : 'pd_fill_blue')" t-att-style="'width:' + res.utilization + '%'"/>
+                                                    </div>
+                                                    <span class="pd_progress_pct ms-1"><t t-esc="res.utilization"/>%</span>
+                                                </div>
                                             </td>
-                                            <td class="text-muted">
-                                                <t t-esc="ot.project"/>
-                                            </td>
-                                            <td class="text-danger fw-bold">
-                                                <t t-esc="ot.days_overdue"/>
-    d</td>
                                         </tr>
                                     </t>
                                 </tbody>
                             </table>
                         </div>
+                    </div>
 
-                        <div class="pd_table_card pd_alerts_card">
-                            <div class="pd_card_title">Alerts</div>
-                            <t t-if="state.data.alerts.length === 0">
-                                <div class="pd_empty text-success">
-                                    <i class="fa fa-check-circle"/>
-     All clear!</div>
-                            </t>
-                            <t t-foreach="state.data.alerts" t-as="alert" t-key="alert_index">
-                                <div t-att-class="'pd_alert pd_alert_' + alert.level">
-                                    <i t-att-class="alert.level === 'danger' ? 'fa fa-times-circle' : alert.level === 'warning' ? 'fa fa-exclamation-triangle' : 'fa fa-info-circle'"/>
-                                    <span>
-                                        <t t-esc="alert.message"/>
+                    <!-- ── Internal Requests Table ── -->
+                    <div class="pd_internal_bottom_grid">
+                        <div class="pd_table_card_v2" style="grid-column: 1 / -1;">
+                            <div class="pd_chart_header_v2">
+                                <div class="pd_card_title_v2">
+                                    <i class="fa fa-paper-plane text-primary me-2"/>Internal Project Requests
+                                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 fw-bold ms-2">
+                                        <t t-esc="state.data.internal_requests_total || (state.data.internal_requests ? state.data.internal_requests.length : 0)"/> Total
                                     </span>
                                 </div>
-                            </t>
-                        </div>
-
-                        <div class="pd_table_card pd_timesheet_card">
-                            <div class="pd_card_title">Timesheet Summary</div>
-                            <span class="pd_card_subtitle">Active Projects Hours Logged</span>
-                            <table class="pd_table mt-2">
+                                <span class="pd_view_link" t-on-click="openInternalRequests">View All <i class="fa fa-arrow-right ms-1"/></span>
+                            </div>
+                            <table class="pd_table_v2">
                                 <thead>
                                     <tr>
-                                        <th>Project</th>
-                                        <th>Total Hours</th>
+                                        <th style="width:28%;">Requirement</th>
+                                        <th style="width:10%;">Priority</th>
+                                        <th style="width:12%;">Category</th>
+                                        <th style="width:20%;">Assignees</th>
+                                        <th style="width:15%;">Dates</th>
+                                        <th style="width:15%;">Status</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <t t-if="!state.data.timesheet_summary || state.data.timesheet_summary.length === 0">
-                                        <tr>
-                                            <td colspan="2" class="pd_empty">No timesheet records</td>
-                                        </tr>
+                                    <t t-if="!state.data.internal_requests || state.data.internal_requests.length === 0">
+                                        <tr><td colspan="6" class="pd_empty_v2">No internal requests submitted yet</td></tr>
                                     </t>
-                                    <t t-foreach="state.data.timesheet_summary || []" t-as="ts" t-key="ts.project_id">
-                                        <tr class="pd_row_clickable" t-on-click="() => this.openProjectForm(ts.project_id)">
-                                            <td><t t-esc="ts.project_name"/></td>
-                                            <td class="fw-bold"><t t-esc="ts.total_hours"/> h</td>
+                                    <t t-foreach="state.data.internal_requests || []" t-as="req" t-key="req.id">
+                                        <tr class="pd_row_clickable" t-on-click="() => this.openInternalRequestForm(req.id)">
+                                            <td>
+                                                <div class="fw-bold text-dark text-truncate"><t t-esc="req.name"/></div>
+                                                <small class="text-muted"><i class="fa fa-folder-o me-1"/><t t-esc="req.project_name"/></small>
+                                            </td>
+                                            <td>
+                                                <span t-att-class="'badge text-nowrap ' + (req.priority === 'high' ? 'bg-danger-subtle text-danger border border-danger-subtle' : req.priority === 'medium' ? 'bg-warning-subtle text-warning border border-warning-subtle' : 'bg-success-subtle text-success border border-success-subtle')">
+                                                    <i t-att-class="req.priority === 'high' ? 'fa fa-arrow-up me-1' : req.priority === 'low' ? 'fa fa-arrow-down me-1' : 'fa fa-minus me-1'"/>
+                                                    <t t-esc="(req.priority || 'medium').charAt(0).toUpperCase() + (req.priority || 'medium').slice(1)"/>
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-light text-dark border text-nowrap"><t t-esc="req.category || 'Other'"/></span>
+                                            </td>
+                                            <td>
+                                                <span class="text-truncate d-inline-block" style="max-width:100%;" t-att-title="req.assignees"><t t-esc="req.assignees"/></span>
+                                            </td>
+                                            <td>
+                                                <small class="d-block text-dark fw-semibold"><t t-esc="req.date_start || 'N/A'"/></small>
+                                                <small class="d-block text-muted"><t t-esc="req.date_deadline || 'No deadline'"/></small>
+                                            </td>
+                                            <td>
+                                                <span t-att-class="'badge text-nowrap ' + (req.status === 'done' ? 'bg-success-subtle text-success border border-success-subtle' : req.status === 'in_progress' ? 'bg-warning-subtle text-warning border border-warning-subtle' : req.status === 'cancelled' ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-primary-subtle text-primary border border-primary-subtle')">
+                                                    <t t-esc="req.status_label || req.status"/>
+                                                </span>
+                                            </td>
                                         </tr>
                                     </t>
                                 </tbody>
                             </table>
                         </div>
+                    </div>
 
+                    <!-- ── Bottom Cards: Recent, Deadlines, Overdue, Alerts ── -->
+                    <div class="pd_internal_bottom_cards_grid">
+                        <div class="pd_mini_card_v2">
+                            <div class="pd_mini_card_header">
+                                <div class="pd_mini_card_title"><i class="fa fa-calendar-plus-o text-primary me-2"/> Recently Created</div>
+                                <span class="pd_view_link" t-on-click="onKpiTotalTasksClick">View All <i class="fa fa-arrow-right ms-1"/></span>
+                            </div>
+                            <div class="pd_mini_card_body">
+                                <t t-if="!state.data.recent_activities || state.data.recent_activities.length === 0">
+                                    <div class="pd_empty_v2">No recent tasks</div>
+                                </t>
+                                <t t-foreach="state.data.recent_activities || []" t-as="item" t-key="item.id">
+                                    <div class="pd_mini_item pd_row_clickable" t-on-click="() => this.openTaskForm(item.id)">
+                                        <div class="d-flex align-items-center overflow-hidden flex-grow-1 me-2">
+                                            <span class="pd_bullet_purple me-2"/>
+                                            <span class="pd_mini_text text-truncate" t-att-title="item.name"><t t-esc="item.name"/></span>
+                                        </div>
+                                        <span class="pd_mini_time text-nowrap"><t t-esc="item.time_ago"/> <i class="fa fa-chevron-right ms-1"/></span>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                        <div class="pd_mini_card_v2">
+                            <div class="pd_mini_card_header">
+                                <div class="pd_mini_card_title"><i class="fa fa-clock-o text-danger me-2"/> Upcoming Deadlines</div>
+                                <span class="pd_view_link" t-on-click="onKpiTotalTasksClick">View All <i class="fa fa-arrow-right ms-1"/></span>
+                            </div>
+                            <div class="pd_mini_card_body">
+                                <t t-if="!state.data.upcoming_deadlines || state.data.upcoming_deadlines.length === 0">
+                                    <div class="pd_empty_v2">No upcoming deadlines</div>
+                                </t>
+                                <t t-foreach="state.data.upcoming_deadlines || []" t-as="item" t-key="item.id">
+                                    <div class="pd_mini_item pd_row_clickable" t-on-click="() => this.openTaskForm(item.id)">
+                                        <div class="d-flex align-items-center overflow-hidden flex-grow-1 me-2">
+                                            <i class="fa fa-calendar text-danger me-2" style="font-size:13px;"/>
+                                            <span class="pd_mini_text text-truncate" t-att-title="item.name"><t t-esc="item.name"/></span>
+                                        </div>
+                                        <span class="pd_mini_time text-nowrap"><t t-esc="item.deadline"/> <i class="fa fa-chevron-right ms-1"/></span>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                        <div class="pd_mini_card_v2">
+                            <div class="pd_mini_card_header">
+                                <div class="pd_mini_card_title"><i class="fa fa-exclamation-triangle text-warning me-2"/> Overdue Tasks</div>
+                                <span class="pd_view_link" t-on-click="onKpiOverdueTasksClick">View All <i class="fa fa-arrow-right ms-1"/></span>
+                            </div>
+                            <div class="pd_mini_card_body">
+                                <t t-if="!state.data.overdue_task_data || state.data.overdue_task_data.length === 0">
+                                    <div class="pd_empty_v2 text-success"><i class="fa fa-check me-1"/>No overdue tasks!</div>
+                                </t>
+                                <t t-foreach="state.data.overdue_task_data || []" t-as="item" t-key="item.id">
+                                    <div class="pd_mini_item pd_row_clickable" t-on-click="() => this.openTaskForm(item.id)">
+                                        <div class="d-flex align-items-center overflow-hidden flex-grow-1 me-2">
+                                            <span class="pd_bullet_red me-2"/>
+                                            <span class="pd_mini_text text-truncate" t-att-title="item.name"><t t-esc="item.name"/></span>
+                                        </div>
+                                        <span class="pd_mini_time text-danger text-nowrap"><t t-esc="item.time_ago"/> <i class="fa fa-chevron-right ms-1"/></span>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                        <div class="pd_mini_card_v2">
+                            <div class="pd_mini_card_header">
+                                <div class="pd_mini_card_title"><i class="fa fa-bell text-primary me-2"/> Alerts</div>
+                            </div>
+                            <div class="pd_mini_card_body">
+                                <t t-if="!state.data.alerts || state.data.alerts.length === 0">
+                                    <div class="pd_empty_v2 text-success"><i class="fa fa-check-circle me-1"/>All systems normal</div>
+                                </t>
+                                <t t-foreach="state.data.alerts || []" t-as="item" t-key="item_index">
+                                    <div class="pd_alert_banner pd_row_clickable" t-on-click="onKpiOverdueTasksClick">
+                                        <div class="d-flex align-items-center">
+                                            <i class="fa fa-exclamation-triangle text-danger me-2"/>
+                                            <span class="fw-semibold text-danger"><t t-esc="item.message"/></span>
+                                        </div>
+                                        <i class="fa fa-chevron-right text-danger ms-2"/>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
                     </div>
 
                     </t>
                 </t>
 
+
                 <!-- TECHNICAL DASHBOARD (SDLC WORKFLOW & STAGES)              -->
                 <!-- ════════════════════════════════════════════════════════ -->
                 <t t-else="">
+                    <t t-set="perf" t-value="state.data.team_performance || {}"/>
+                    <section class="pd_team_perf">
+                        <div class="pd_team_perf_head">
+                            <div>
+                                <h3 class="pd_team_perf_title">Team performance</h3>
+                                <p class="pd_team_perf_note">Live workload for active technical work. The charts below still follow the date filter.</p>
+                            </div>
+                            <div class="pd_team_hours">
+                                <div class="pd_team_hours_label">Overall time</div>
+                                <div class="pd_team_hours_value">
+                                    <t t-esc="perf.logged_hours || 0"/>h
+                                    <span> logged</span>
+                                </div>
+                                <div class="pd_team_hours_sub">
+                                    <t t-if="perf.has_hour_plan">
+                                        of <t t-esc="perf.planned_hours || 0"/>h planned · <t t-esc="perf.remaining_hours || 0"/>h left
+                                    </t>
+                                    <t t-else="">No planned hours on these tasks</t>
+                                </div>
+                                <div class="pd_team_hours_track" t-if="perf.has_hour_plan">
+                                    <div class="pd_team_hours_fill" t-att-style="'width:' + workloadBar(perf.workload_pct) + '%'"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pd_team_kpi_grid">
+                            <button type="button" class="pd_team_kpi" t-on-click="() => this.openPerformanceTasks(perf.on_hand_ids, 'On-hand tasks')">
+                                <span class="pd_team_kpi_label">On hand</span>
+                                <span class="pd_team_kpi_value"><t t-esc="perf.on_hand || 0"/></span>
+                                <span class="pd_team_kpi_hint">Open tasks</span>
+                            </button>
+                            <button type="button" class="pd_team_kpi pd_team_kpi_good" t-on-click="() => this.openPerformanceTasks(perf.completed_ids, 'Completed tasks')">
+                                <span class="pd_team_kpi_label">Completed</span>
+                                <span class="pd_team_kpi_value"><t t-esc="perf.completed || 0"/></span>
+                                <span class="pd_team_kpi_hint"><t t-esc="perf.on_time_rate || 0"/>% on time</span>
+                            </button>
+                            <button type="button" class="pd_team_kpi pd_team_kpi_bad" t-on-click="() => this.openPerformanceTasks(perf.overdue_ids, 'Overdue tasks')">
+                                <span class="pd_team_kpi_label">Overdue</span>
+                                <span class="pd_team_kpi_value"><t t-esc="perf.overdue || 0"/></span>
+                                <span class="pd_team_kpi_hint">Past deadline</span>
+                            </button>
+                            <button type="button" class="pd_team_kpi pd_team_kpi_warn" t-on-click="() => this.openPerformanceRisks(perf.open_risk_ids, 'Open risks and issues')">
+                                <span class="pd_team_kpi_label">Open risks</span>
+                                <span class="pd_team_kpi_value"><t t-esc="perf.open_risks || 0"/></span>
+                                <span class="pd_team_kpi_hint"><t t-esc="perf.high_risks || 0"/> high severity</span>
+                            </button>
+                            <button type="button" class="pd_team_kpi" t-on-click="() => this.openPerformanceTasks(perf.subtask_ids, 'Subtasks')">
+                                <span class="pd_team_kpi_label">Subtasks</span>
+                                <span class="pd_team_kpi_value"><t t-esc="perf.subtasks || 0"/></span>
+                                <span class="pd_team_kpi_hint"><t t-esc="perf.open_subtasks || 0"/> still open</span>
+                            </button>
+                            <button type="button" class="pd_team_kpi" t-on-click="() => this.openPerformanceTasks(perf.on_hand_ids, 'Current workload')">
+                                <span class="pd_team_kpi_label">Workload</span>
+                                <span class="pd_team_kpi_value">
+                                    <t t-if="perf.has_hour_plan"><t t-esc="perf.workload_pct || 0"/>%</t>
+                                    <t t-else="">—</t>
+                                </span>
+                                <span class="pd_team_kpi_hint">Logged / planned hours</span>
+                            </button>
+                            <button type="button" class="pd_team_kpi pd_team_kpi_warn" t-on-click="() => this.openPerformanceTasks(perf.rework_ids, 'Rework tasks')">
+                                <span class="pd_team_kpi_label">Rework</span>
+                                <span class="pd_team_kpi_value"><t t-esc="perf.rework || 0"/></span>
+                                <span class="pd_team_kpi_hint">Sent back</span>
+                            </button>
+                            <button type="button" class="pd_team_kpi" t-on-click="() => this.openPerformanceTasks(perf.unassigned_ids, 'Unassigned open tasks')">
+                                <span class="pd_team_kpi_label">Unassigned</span>
+                                <span class="pd_team_kpi_value"><t t-esc="perf.unassigned || 0"/></span>
+                                <span class="pd_team_kpi_hint">Open with no owner</span>
+                            </button>
+                        </div>
+
+                        <div class="pd_team_split">
+                            <div class="pd_team_table_card">
+                                <div class="pd_team_card_head">
+                                    <div>
+                                        <div class="pd_team_card_title">Individual performance</div>
+                                        <div class="pd_team_card_sub">People who need attention are listed first. Select a person to see their work.</div>
+                                    </div>
+                                </div>
+                                <div class="pd_team_table_scroll">
+                                    <table class="pd_team_table">
+                                        <thead>
+                                            <tr>
+                                                <th>Person</th>
+                                                <th class="text-end">On hand</th>
+                                                <th class="text-end">Done</th>
+                                                <th class="text-end">Overdue</th>
+                                                <th class="text-end">Subtasks</th>
+                                                <th class="text-end">Risks</th>
+                                                <th>Time</th>
+                                                <th class="text-end">On time</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-if="!(state.data.performance_roster || []).length">
+                                                <td colspan="8" class="pd_team_empty">No technical team members yet.</td>
+                                            </tr>
+                                            <t t-foreach="state.data.performance_roster || []" t-as="member" t-key="member.user_id">
+                                                <tr t-att-class="'pd_team_row' + (state.focusedMemberId === member.user_id ? ' is-selected' : '')" t-on-click="() => this.focusTeamMember(member.user_id)">
+                                                    <td>
+                                                        <div class="pd_team_person">
+                                                            <img t-att-src="member.avatar_url" alt="" class="pd_team_avatar"/>
+                                                            <div>
+                                                                <div class="pd_team_name"><t t-esc="member.name"/></div>
+                                                                <div class="pd_team_meta">
+                                                                    <t t-esc="member.status_label"/>
+                                                                    <t t-if="member.current_task_name and member.active_tasks_count"> · <t t-esc="member.current_task_name"/></t>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td class="text-end"><t t-esc="member.active_tasks_count || 0"/></td>
+                                                    <td class="text-end"><t t-esc="member.completed_tasks_count || 0"/></td>
+                                                    <td t-att-class="'text-end' + ((member.overdue_tasks_count || 0) ? ' pd_team_hot' : '')"><t t-esc="member.overdue_tasks_count || 0"/></td>
+                                                    <td class="text-end"><t t-esc="member.open_subtasks_count || 0"/>/<t t-esc="member.subtasks_count || 0"/></td>
+                                                    <td t-att-class="'text-end' + ((member.high_risks_count || 0) ? ' pd_team_hot' : '')"><t t-esc="member.open_risks_count || 0"/></td>
+                                                    <td>
+                                                        <div class="pd_team_time"><t t-esc="member.logged_hours || 0"/>h / <t t-esc="member.planned_hours || 0"/>h</div>
+                                                        <div class="pd_team_hours_track pd_team_hours_track_sm" t-if="member.has_hour_plan">
+                                                            <div class="pd_team_hours_fill" t-att-style="'width:' + workloadBar(member.utilization) + '%'"/>
+                                                        </div>
+                                                    </td>
+                                                    <td class="text-end"><t t-esc="member.on_time_rate || 0"/>%</td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="pd_team_side">
+                                <t t-if="focusedMember">
+                                    <div class="pd_team_focus">
+                                        <div class="pd_team_card_head">
+                                            <div class="pd_team_person">
+                                                <img t-att-src="focusedMember.avatar_url" alt="" class="pd_team_avatar"/>
+                                                <div>
+                                                    <div class="pd_team_name"><t t-esc="focusedMember.name"/></div>
+                                                    <div class="pd_team_meta"><t t-esc="focusedMember.status_label"/> · <t t-esc="focusedMember.projects_count || 0"/> projects</div>
+                                                </div>
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="clearTeamFocus">Close</button>
+                                        </div>
+                                        <p class="pd_team_focus_now" t-if="focusedMember.current_task_id">
+                                            Now: <button type="button" class="pd_team_link" t-on-click="() => this.openTaskForm(focusedMember.current_task_id)"><t t-esc="focusedMember.current_task_name"/></button>
+                                            <t t-if="focusedMember.current_project_name"> in <t t-esc="focusedMember.current_project_name"/></t>
+                                        </p>
+                                        <p class="pd_team_focus_now" t-else="">No active task right now.</p>
+                                        <div class="pd_team_focus_grid">
+                                            <button type="button" t-on-click="() => this.openPerformanceTasks(focusedMember.active_task_ids, focusedMember.name + ' — on hand')"><span>On hand</span><strong><t t-esc="focusedMember.active_tasks_count || 0"/></strong></button>
+                                            <button type="button" t-on-click="() => this.openPerformanceTasks(focusedMember.done_task_ids, focusedMember.name + ' — completed')"><span>Completed</span><strong><t t-esc="focusedMember.completed_tasks_count || 0"/></strong></button>
+                                            <button type="button" t-on-click="() => this.openPerformanceTasks(focusedMember.overdue_task_ids, focusedMember.name + ' — overdue')"><span>Overdue</span><strong><t t-esc="focusedMember.overdue_tasks_count || 0"/></strong></button>
+                                            <button type="button" t-on-click="() => this.openPerformanceTasks(focusedMember.subtask_ids, focusedMember.name + ' — subtasks')"><span>Subtasks</span><strong><t t-esc="focusedMember.subtasks_count || 0"/></strong></button>
+                                            <button type="button" t-on-click="() => this.openPerformanceRisks(focusedMember.open_risk_ids, focusedMember.name + ' — risks')"><span>Risks</span><strong><t t-esc="focusedMember.open_risks_count || 0"/></strong></button>
+                                            <button type="button" t-on-click="() => this.openPerformanceTasks(focusedMember.rework_task_ids, focusedMember.name + ' — rework')"><span>Rework</span><strong><t t-esc="focusedMember.rework_tasks_count || 0"/></strong></button>
+                                        </div>
+                                        <div class="pd_team_focus_time">
+                                            <div><t t-esc="focusedMember.logged_hours || 0"/>h logged of <t t-esc="focusedMember.planned_hours || 0"/>h planned</div>
+                                            <div><t t-esc="focusedMember.on_time_rate || 0"/>% of rated completed tasks were on time</div>
+                                            <div t-if="focusedMember.projects_names and focusedMember.projects_names !== 'None'"><t t-esc="focusedMember.projects_names"/></div>
+                                        </div>
+                                    </div>
+                                </t>
+                                <t t-else="">
+                                    <div class="pd_team_risks">
+                                        <div class="pd_team_card_head">
+                                            <div>
+                                                <div class="pd_team_card_title">Open risks</div>
+                                                <div class="pd_team_card_sub">Highest severity first. Select a person to switch this panel to their performance.</div>
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => this.openPerformanceRisks(perf.open_risk_ids, 'Open risks and issues')">View all</button>
+                                        </div>
+                                        <t t-if="!(perf.risks || []).length">
+                                            <div class="pd_team_empty">No open risks or issues.</div>
+                                        </t>
+                                        <button type="button" class="pd_team_risk" t-foreach="perf.risks || []" t-as="risk" t-key="risk.id" t-on-click="() => this.openRiskForm(risk.id)">
+                                            <span t-att-class="'pd_team_sev pd_team_sev_' + risk.severity"><t t-esc="risk.severity"/></span>
+                                            <span class="pd_team_risk_body">
+                                                <span class="pd_team_risk_name"><t t-esc="risk.name"/></span>
+                                                <span class="pd_team_meta"><t t-esc="risk.project"/> · <t t-esc="risk.assignee"/></span>
+                                            </span>
+                                        </button>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </section>
+
                     <!-- ── Top KPI Cards (Screenshot 2: 6 cards + Overdue Tasks) ── -->
                     <div class="pd_internal_kpi_grid">
                         <!-- 1. Total Projects -->
@@ -717,25 +1034,7 @@
                             </svg>
                         </div>
 
-                        <!-- 5. Cancelled Projects -->
-                        <div class="pd_kpi_card_v2 pd_kpi_v2_teal pd_row_clickable" t-on-click="onKpiCancelledProjectsClick">
-                            <div class="pd_kpi_v2_top">
-                                <div class="pd_kpi_v2_icon"><i class="fa fa-times"/></div>
-                                <div class="pd_kpi_v2_info">
-                                    <span class="pd_kpi_v2_label">Cancelled Projects</span>
-                                    <div class="pd_kpi_v2_value"><t t-esc="state.data.kpis.cancelled_projects"/></div>
-                                </div>
-                                <div t-att-class="'pd_kpi_v2_trend ' + (state.data.kpis.cancelled_projects_trend_class || 'pd_trend_neutral')" t-att-title="state.data.kpis.cancelled_projects_trend_title || 'No period comparison available'">
-                                    <i t-att-class="'fa ' + (state.data.kpis.cancelled_projects_trend_icon || 'fa-arrow-right')"/> <t t-esc="state.data.kpis.cancelled_projects_trend"/>
-                                </div>
-                            </div>
-                            <svg class="pd_kpi_v2_wave" viewBox="0 0 100 24" preserveAspectRatio="none">
-                                <path d="M0,16 C30,10 60,18 80,12 C90,9 96,14 100,12 L100,24 L0,24 Z" fill="rgba(6,182,212,0.12)"/>
-                                <path d="M0,16 C30,10 60,18 80,12 C90,9 96,14 100,12 L100,24 L0,24 Z" fill="none" stroke="#06b6d4" stroke-width="2"/>
-                            </svg>
-                        </div>
-
-                        <!-- 6. Total Tasks -->
+                        <!-- 5. Total Tasks -->
                         <div class="pd_kpi_card_v2 pd_kpi_v2_purple pd_row_clickable" t-on-click="onKpiTotalTasksClick">
                             <div class="pd_kpi_v2_top">
                                 <div class="pd_kpi_v2_icon"><i class="fa fa-clipboard"/></div>
@@ -750,6 +1049,24 @@
                             <svg class="pd_kpi_v2_wave" viewBox="0 0 100 24" preserveAspectRatio="none">
                                 <path d="M0,14 C25,5 45,22 70,9 C85,4 92,15 100,7 L100,24 L0,24 Z" fill="rgba(139,92,246,0.12)"/>
                                 <path d="M0,14 C25,5 45,22 70,9 C85,4 92,15 100,7" fill="none" stroke="#8b5cf6" stroke-width="2"/>
+                            </svg>
+                        </div>
+
+                        <!-- 6. Main Tasks -->
+                        <div class="pd_kpi_card_v2 pd_kpi_v2_teal pd_row_clickable" t-on-click="onKpiMainTasksClick">
+                            <div class="pd_kpi_v2_top">
+                                <div class="pd_kpi_v2_icon"><i class="fa fa-tasks"/></div>
+                                <div class="pd_kpi_v2_info">
+                                    <span class="pd_kpi_v2_label">Main Tasks</span>
+                                    <div class="pd_kpi_v2_value"><t t-esc="state.data.kpis.total_main_tasks || 0"/></div>
+                                </div>
+                                <div t-att-class="'pd_kpi_v2_trend ' + (state.data.kpis.total_main_tasks_trend_class || 'pd_trend_neutral')" t-att-title="state.data.kpis.total_main_tasks_trend_title || 'No period comparison available'">
+                                    <i t-att-class="'fa ' + (state.data.kpis.total_main_tasks_trend_icon || 'fa-arrow-right')"/> <t t-esc="state.data.kpis.total_main_tasks_trend || '0'"/>
+                                </div>
+                            </div>
+                            <svg class="pd_kpi_v2_wave" viewBox="0 0 100 24" preserveAspectRatio="none">
+                                <path d="M0,16 C30,10 60,18 80,12 C90,9 96,14 100,12 L100,24 L0,24 Z" fill="rgba(6,182,212,0.12)"/>
+                                <path d="M0,16 C30,10 60,18 80,12 C90,9 96,14 100,12 L100,24 L0,24 Z" fill="none" stroke="#06b6d4" stroke-width="2"/>
                             </svg>
                         </div>
 
@@ -805,30 +1122,64 @@
                                     <div class="pd_donut_center_label">Total</div>
                                 </div>
                             </div>
+                            <div class="pd_donut_legend_inline">
+                                <span><i class="pd_legend_dot pd_legend_completed"/>Completed <strong><t t-esc="state.data.task_status_overview.completed_pct || 0"/>%</strong></span>
+                                <span><i class="pd_legend_dot pd_legend_remaining"/>Remaining <strong><t t-esc="state.data.task_status_overview.remaining_pct || 0"/>%</strong></span>
+                            </div>
                         </div>
 
                         <!-- SDLC Phases · Tasks by Stage (Donut) -->
                         <div class="pd_chart_card_v2">
                             <div class="pd_chart_header_v2">
-                                <div class="pd_card_title_v2"><i class="fa fa-pie-chart text-purple me-2"/>SDLC Phases · Tasks by Stage</div>
-                                <span class="pd_view_link" t-on-click="onKpiTotalTasksClick">View Details <i class="fa fa-arrow-right ms-1"/></span>
+                                <div class="pd_card_title_v2">
+                                    <i class="fa fa-pie-chart text-purple me-2"/>
+                                    <t t-if="state.sdlcTaskScope === 'subtask'">Subtasks by SDLC Stage</t>
+                                    <t t-else="">Main Tasks by SDLC Stage</t>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="pd_chart_mode_toggle">
+                                        <button type="button"
+                                                t-att-class="'pd_chart_mode_btn ' + (state.sdlcTaskScope !== 'subtask' ? 'active' : '')"
+                                                t-on-click="() => this.setSdlcTaskScope('main')">Main Tasks</button>
+                                        <button type="button"
+                                                t-att-class="'pd_chart_mode_btn ' + (state.sdlcTaskScope === 'subtask' ? 'active' : '')"
+                                                t-on-click="() => this.setSdlcTaskScope('subtask')">Subtasks</button>
+                                    </div>
+                                    <span class="pd_view_link" t-on-click="onKpiTotalTasksClick">View Details <i class="fa fa-arrow-right ms-1"/></span>
+                                </div>
                             </div>
                             <div class="pd_donut_wrapper">
                                 <canvas t-ref="chartTaskStage" class="pd_canvas"/>
                                 <div class="pd_donut_center_text">
-                                    <div class="pd_donut_center_value"><t t-esc="state.data.sdlc_phases_total_tasks || state.data.kpis.total_tasks"/></div>
-                                    <div class="pd_donut_center_label">Tasks</div>
+                                    <div class="pd_donut_center_value">
+                                        <t t-if="state.sdlcTaskScope === 'subtask'">
+                                            <t t-esc="state.data.subtasks_sdlc_total != null ? state.data.subtasks_sdlc_total : (state.data.kpis.total_subtasks || 0)"/>
+                                        </t>
+                                        <t t-else="">
+                                            <t t-esc="state.data.main_tasks_sdlc_total != null ? state.data.main_tasks_sdlc_total : (state.data.kpis.total_main_tasks || 0)"/>
+                                        </t>
+                                    </div>
+                                    <div class="pd_donut_center_label">
+                                        <t t-if="state.sdlcTaskScope === 'subtask'">Subtasks</t>
+                                        <t t-else="">Main Tasks</t>
+                                    </div>
                                 </div>
+                            </div>
+                            <div class="pd_donut_legend_inline pd_donut_sdlc_legend">
+                                <t t-set="active_stages" t-value="state.sdlcTaskScope === 'subtask' ? (state.data.subtasks_by_stage || []) : (state.data.main_tasks_by_stage || state.data.tasks_by_stage || [])"/>
+                                <t t-foreach="active_stages" t-as="phase" t-key="phase_index">
+                                    <span><i class="pd_legend_dot" t-att-style="'background-color: ' + (phase.color || '#64748b')"/><t t-esc="phase.label"/> <strong><t t-esc="phase.pct"/>%</strong></span>
+                                </t>
                             </div>
                         </div>
                     </div>
 
                     <!-- ── Middle Row 2: Top 5 Active Projects, Resource Utilization, Daily Tasks ── -->
                     <div class="pd_internal_mid_grid">
-                        <!-- 1. Top 5 Active Projects (Emoji replaced with icon!) -->
+                        <!-- 1. Top Active Projects (Limited to 7) -->
                         <div class="pd_table_card_v2">
                             <div class="pd_chart_header_v2">
-                                <div class="pd_card_title_v2"><i class="fa fa-trophy text-warning me-2"/>Top 5 Active Projects</div>
+                                <div class="pd_card_title_v2"><i class="fa fa-trophy text-warning me-2"/>Top Active Projects</div>
                                 <span class="pd_view_link" t-on-click="onKpiActiveProjectsClick">View All <i class="fa fa-arrow-right ms-1"/></span>
                             </div>
                             <table class="pd_table_v2">
@@ -929,11 +1280,11 @@
                             <table class="pd_table_v2">
                                 <thead>
                                     <tr>
-                                        <th>Main Task</th>
-                                        <th>Subtasks</th>
-                                        <th>Progress</th>
-                                        <th>Status</th>
-                                        <th>Due Date</th>
+                                        <th style="width: 27%;">Main Task</th>
+                                        <th style="width: 14%;">Subtasks</th>
+                                        <th style="width: 21%;">Progress</th>
+                                        <th style="width: 19%;">Status</th>
+                                        <th style="width: 19%;">Due Date</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -954,7 +1305,7 @@
                                             <td>
                                                 <span class="badge bg-light text-dark border px-2 py-1"><t t-esc="mt.subtask_str"/></span>
                                             </td>
-                                            <td style="width: 25%;">
+                                            <td style="width: 21%;">
                                                 <div class="pd_bar_wrap_v2">
                                                     <div class="pd_bar_track_v2">
                                                         <div t-att-class="'pd_bar_fill_v2 ' + (mt.progress === 100 ? 'pd_fill_green' : mt.progress >= 50 ? 'pd_fill_blue' : 'pd_fill_orange')" t-att-style="'width: ' + mt.progress + '%'"/>
@@ -1002,10 +1353,10 @@
                             <table class="pd_table_v2">
                                 <thead>
                                     <tr>
-                                        <th>Project</th>
-                                        <th>SDLC Phase</th>
-                                        <th>Tasks</th>
-                                        <th>Workflow Status</th>
+                                        <th style="width: 25%;">Project</th>
+                                        <th style="width: 25%;">SDLC Phase</th>
+                                        <th style="width: 18%;">Tasks</th>
+                                        <th style="width: 32%;">Workflow Status</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1041,7 +1392,56 @@
                                 </tbody>
                             </table>
                         </div>
-                    </div>
+
+                        <div class="pd_table_card_v2 pd_requests_table_card">
+                            <div class="pd_chart_header_v2">
+                                <div class="pd_card_title_v2">
+                                    <i class="fa fa-paper-plane text-primary me-2"/>Internal Project Requests
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 fw-bold">
+                                        <t t-esc="state.data.internal_requests_total || (state.data.internal_requests ? state.data.internal_requests.length : 0)"/> Total
+                                    </span>
+                                    <span class="pd_view_link" t-on-click="openInternalRequests">View All <i class="fa fa-arrow-right ms-1"/></span>
+                                </div>
+                            </div>
+                            <table class="pd_table_v2">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 35%;">Requirement</th>
+                                        <th style="width: 25%;">Assignees</th>
+                                        <th style="width: 20%;">Dates</th>
+                                        <th style="width: 20%;">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-if="!state.data.internal_requests || state.data.internal_requests.length === 0">
+                                        <tr><td colspan="4" class="pd_empty_v2">No internal requests submitted yet</td></tr>
+                                    </t>
+                                    <t t-foreach="state.data.internal_requests || []" t-as="req" t-key="req.id">
+                                        <tr class="pd_row_clickable" t-on-click="() => this.openInternalRequestForm(req.id)" t-att-title="req.description || req.name">
+                                            <td>
+                                                <div class="fw-bold text-dark text-truncate"><t t-esc="req.name"/></div>
+                                                <small class="text-muted text-truncate d-block"><i class="fa fa-folder-o me-1"/><t t-esc="req.project_name"/></small>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-light text-dark border px-2 py-1 text-truncate d-inline-block" style="max-width: 100%;" t-att-title="req.assignees"><t t-esc="req.assignees"/></span>
+                                            </td>
+                                            <td>
+                                                <small class="d-block text-dark fw-semibold"><t t-esc="req.date_start || 'Start N/A'"/></small>
+                                                <small class="d-block text-muted"><t t-esc="req.date_deadline || 'No deadline'"/></small>
+                                            </td>
+                                            <td>
+                                                <span t-att-class="'badge text-nowrap ' + (req.status === 'done' ? 'bg-success-subtle text-success border border-success-subtle' : req.status === 'in_progress' ? 'bg-warning-subtle text-warning border border-warning-subtle' : req.status === 'cancelled' ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-primary-subtle text-primary border border-primary-subtle')">
+                                                    <t t-esc="req.status_label || req.status"/>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                                        </div>
 
                     <!-- ── Bottom Row: 4 Cards (Screenshot 2 style) ── -->
                     <div class="pd_internal_bottom_cards_grid">
@@ -1158,14 +1558,15 @@
                     <i class="fa fa-arrow-left me-1"/>Back to Dashboard
                 </button>
                 <div class="ppd_header_title_wrap">
-                    <h2 t-if="state.data">PROJECT DASHBOARD: <t t-esc="state.data.project.name"/></h2>
+                    <h2 t-if="state.data and state.data.is_employee_view">TECHNICAL TEAM: <t t-esc="state.data.employee_name"/></h2>
+                    <h2 t-elif="state.data">PROJECT DASHBOARD: <t t-esc="state.data.project.name"/></h2>
                     <h2 t-else="">PROJECT DASHBOARD</h2>
                     <span t-if="state.data" class="ppd_header_badge badge" t-att-class="'ppd_status_' + state.data.project.status">
                         <t t-esc="state.data.project.status === 'in_progress' ? 'In Progress' : state.data.project.status === 'on_hold' ? 'On Hold' : state.data.project.status === 'done' ? 'Done' : state.data.project.status === 'cancelled' ? 'Cancelled' : 'New'"/>
                     </span>
                 </div>
                 <div t-att-class="'ppd_header_actions d-flex align-items-center ' + (state.projectType === 'technical' ? 'ppd_internal_header_actions' : '')">
-                    <select t-if="state.projectType === 'technical'" class="form-select form-select-sm me-2 pd_header_select" style="width:auto" t-att-value="state.dateFilter" t-on-change="onDateFilterChange" aria-label="Filter dashboard by date">
+                    <select t-if="state.projectType === 'technical' || state.projectType === 'internal'" class="form-select form-select-sm me-2 pd_header_select" style="width:auto" t-att-value="state.dateFilter" t-on-change="onDateFilterChange" aria-label="Filter dashboard by date">
                         <option value="month">This Month</option>
                         <option value="day">Today</option>
                         <option value="year">This Year</option>
@@ -1178,12 +1579,12 @@
                         <button type="button" 
                                 t-att-class="'btn btn-sm ' + (state.projectType === 'internal' ? 'btn-primary' : 'btn-outline-primary')"
                                 t-on-click="() => this.setProjectType('internal')">Internal</button>
-                        <button type="button" 
-                                t-att-class="'btn btn-sm ' + (state.projectType === 'technical' ? 'btn-primary' : 'btn-outline-primary')"
-                                t-on-click="() => this.setProjectType('technical')">Technical</button>
                     </div>
                     <select class="ppd_project_select form-select form-select-sm" t-on-change="onProjectChange">
-                        <option value="" disabled="disabled" t-att-selected="!state.selectedProjectId">Select Project...</option>
+                        <option value="" disabled="disabled" t-att-selected="!state.selectedProjectId">
+                            <t t-if="state.projectType === 'technical'">Select Employee / Team...</t>
+                            <t t-else="">Select Project...</t>
+                        </option>
                         <t t-foreach="state.projectsList || []" t-as="p" t-key="p.id">
                             <option t-att-value="p.id" t-att-selected="p.id === state.selectedProjectId">
                                 <t t-esc="p.name"/>
@@ -1824,498 +2225,435 @@
                 <!-- TECHNICAL DETAIL DASHBOARD (SDLC PIPELINE LAYOUT)         -->
                 <!-- ════════════════════════════════════════════════════════ -->
                 <t t-else="">
-                    <!-- ── Individual KPI Cards ── -->
-                    <div class="pd_internal_kpi_grid">
-                        <div class="pd_kpi_card_v2 pd_kpi_v2_purple pd_row_clickable" t-on-click="() => this.openTaskCategory('all')">
-                            <div class="pd_kpi_v2_top">
-                                <div class="pd_kpi_v2_icon"><i class="fa fa-clipboard"/></div>
-                                <div class="pd_kpi_v2_info">
-                                    <span class="pd_kpi_v2_label">Total Tasks</span>
-                                    <div class="pd_kpi_v2_value"><t t-esc="state.data.kpis.total_tasks"/></div>
-                                </div>
-                                <div t-att-class="'pd_kpi_v2_trend ' + state.data.kpis.total_tasks_trend_class" t-att-title="state.data.kpis.total_tasks_trend_title">
-                                    <i t-att-class="'fa ' + state.data.kpis.total_tasks_trend_icon"/> <t t-esc="state.data.kpis.total_tasks_trend"/>
-                                </div>
-                            </div>
-                            <svg class="pd_kpi_v2_wave" viewBox="0 0 100 24" preserveAspectRatio="none">
-                                <path d="M0,14 C25,5 45,22 70,9 C85,4 92,15 100,7 L100,24 L0,24 Z" fill="rgba(139,92,246,0.12)"/>
-                                <path d="M0,14 C25,5 45,22 70,9 C85,4 92,15 100,7" fill="none" stroke="#8b5cf6" stroke-width="2"/>
-                            </svg>
-                        </div>
+                    <div class="pdx_wrap">
 
-                        <div class="pd_kpi_card_v2 pd_kpi_v2_green pd_row_clickable" t-on-click="() => this.openTaskCategory('active')">
-                            <div class="pd_kpi_v2_top">
-                                <div class="pd_kpi_v2_icon"><i class="fa fa-play"/></div>
-                                <div class="pd_kpi_v2_info">
-                                    <span class="pd_kpi_v2_label">Active Tasks</span>
-                                    <div class="pd_kpi_v2_value"><t t-esc="state.data.kpis.active_tasks"/></div>
-                                </div>
-                                <div t-att-class="'pd_kpi_v2_trend ' + state.data.kpis.active_tasks_trend_class" t-att-title="state.data.kpis.active_tasks_trend_title">
-                                    <i t-att-class="'fa ' + state.data.kpis.active_tasks_trend_icon"/> <t t-esc="state.data.kpis.active_tasks_trend"/>
-                                </div>
+                        <!-- ── KPI row ── -->
+                        <div class="pdx_kpis">
+                            <div class="pdx_kpi pdx_clickable" t-on-click="() => this.openTaskCategory('active')">
+                                <span class="pdx_kpi_label">Active tasks</span>
+                                <span class="pdx_kpi_value"><t t-esc="state.data.kpis.active_tasks || 0"/></span>
+                                <span class="pdx_kpi_sub">of <t t-esc="state.data.kpis.total_tasks || 0"/> total, <t t-esc="state.data.kpis.total_subtasks || 0"/> subtasks</span>
                             </div>
-                            <svg class="pd_kpi_v2_wave" viewBox="0 0 100 24" preserveAspectRatio="none">
-                                <path d="M0,14 C25,4 45,20 70,8 C85,3 92,14 100,6 L100,24 L0,24 Z" fill="rgba(34,197,94,0.12)"/>
-                                <path d="M0,14 C25,4 45,20 70,8 C85,3 92,14 100,6" fill="none" stroke="#22c55e" stroke-width="2"/>
-                            </svg>
-                        </div>
-
-                        <div class="pd_kpi_card_v2 pd_kpi_v2_blue pd_row_clickable" t-on-click="() => this.openTaskCategory('planning')">
-                            <div class="pd_kpi_v2_top">
-                                <div class="pd_kpi_v2_icon"><i class="fa fa-lightbulb-o"/></div>
-                                <div class="pd_kpi_v2_info">
-                                    <span class="pd_kpi_v2_label">In Planning</span>
-                                    <div class="pd_kpi_v2_value"><t t-esc="state.data.kpis.planning_tasks"/></div>
-                                </div>
-                                <div t-att-class="'pd_kpi_v2_trend ' + state.data.kpis.planning_tasks_trend_class" t-att-title="state.data.kpis.planning_tasks_trend_title">
-                                    <i t-att-class="'fa ' + state.data.kpis.planning_tasks_trend_icon"/> <t t-esc="state.data.kpis.planning_tasks_trend"/>
-                                </div>
+                            <div class="pdx_kpi pdx_kpi_good pdx_clickable" t-on-click="() => this.openTaskCategory('completed')">
+                                <span class="pdx_kpi_label">Completed</span>
+                                <span class="pdx_kpi_value"><t t-esc="state.data.kpis.completed_tasks || 0"/></span>
+                                <span class="pdx_kpi_sub"><t t-esc="techSummary.pct"/>% of tasks done</span>
                             </div>
-                            <svg class="pd_kpi_v2_wave" viewBox="0 0 100 24" preserveAspectRatio="none">
-                                <path d="M0,15 C25,5 45,22 70,10 C85,4 92,16 100,8 L100,24 L0,24 Z" fill="rgba(59,130,246,0.12)"/>
-                                <path d="M0,15 C25,5 45,22 70,10 C85,4 92,16 100,8" fill="none" stroke="#3b82f6" stroke-width="2"/>
-                            </svg>
-                        </div>
-
-                        <div class="pd_kpi_card_v2 pd_kpi_v2_orange pd_row_clickable" t-on-click="() => this.openTaskCategory('rework')">
-                            <div class="pd_kpi_v2_top">
-                                <div class="pd_kpi_v2_icon"><i class="fa fa-refresh"/></div>
-                                <div class="pd_kpi_v2_info">
-                                    <span class="pd_kpi_v2_label">In Re-Work</span>
-                                    <div class="pd_kpi_v2_value"><t t-esc="state.data.kpis.rework_tasks"/></div>
-                                </div>
-                                <div t-att-class="'pd_kpi_v2_trend ' + state.data.kpis.rework_tasks_trend_class" t-att-title="state.data.kpis.rework_tasks_trend_title">
-                                    <i t-att-class="'fa ' + state.data.kpis.rework_tasks_trend_icon"/> <t t-esc="state.data.kpis.rework_tasks_trend"/>
-                                </div>
-                            </div>
-                            <svg class="pd_kpi_v2_wave" viewBox="0 0 100 24" preserveAspectRatio="none">
-                                <path d="M0,16 C25,12 50,18 75,14 C88,11 95,15 100,12 L100,24 L0,24 Z" fill="rgba(245,158,11,0.12)"/>
-                                <path d="M0,16 C25,12 50,18 75,14 C88,11 95,15 100,12" fill="none" stroke="#f59e0b" stroke-width="2"/>
-                            </svg>
-                        </div>
-
-                        <div class="pd_kpi_card_v2 pd_kpi_v2_teal pd_row_clickable" t-on-click="() => this.openTaskCategory('completed')">
-                            <div class="pd_kpi_v2_top">
-                                <div class="pd_kpi_v2_icon"><i class="fa fa-check-circle"/></div>
-                                <div class="pd_kpi_v2_info">
-                                    <span class="pd_kpi_v2_label">Completed Tasks</span>
-                                    <div class="pd_kpi_v2_value text-success"><t t-esc="state.data.kpis.completed_tasks"/></div>
-                                </div>
-                                <div t-att-class="'pd_kpi_v2_trend ' + state.data.kpis.completed_tasks_trend_class" t-att-title="state.data.kpis.completed_tasks_trend_title">
-                                    <i t-att-class="'fa ' + state.data.kpis.completed_tasks_trend_icon"/> <t t-esc="state.data.kpis.completed_tasks_trend"/>
-                                </div>
-                            </div>
-                            <svg class="pd_kpi_v2_wave" viewBox="0 0 100 24" preserveAspectRatio="none">
-                                <path d="M0,16 C30,10 60,18 80,12 C90,9 96,14 100,12 L100,24 L0,24 Z" fill="rgba(6,182,212,0.12)"/>
-                                <path d="M0,16 C30,10 60,18 80,12 C90,9 96,14 100,12" fill="none" stroke="#06b6d4" stroke-width="2"/>
-                            </svg>
-                        </div>
-
-                        <div class="pd_kpi_card_v2 pd_kpi_v2_crimson pd_row_clickable" t-on-click="() => this.openTaskCategory('overdue')">
-                            <div class="pd_kpi_v2_top">
-                                <div class="pd_kpi_v2_icon"><i class="fa fa-clock-o"/></div>
-                                <div class="pd_kpi_v2_info">
-                                    <span class="pd_kpi_v2_label">Overdue Tasks</span>
-                                    <div class="pd_kpi_v2_value text-danger"><t t-esc="state.data.kpis.overdue_tasks"/></div>
-                                </div>
-                                <div t-att-class="'pd_kpi_v2_trend ' + state.data.kpis.overdue_tasks_trend_class" t-att-title="state.data.kpis.overdue_tasks_trend_title">
-                                    <i t-att-class="'fa ' + state.data.kpis.overdue_tasks_trend_icon"/> <t t-esc="state.data.kpis.overdue_tasks_trend"/>
-                                </div>
-                            </div>
-                            <svg class="pd_kpi_v2_wave" viewBox="0 0 100 24" preserveAspectRatio="none">
-                                <path d="M0,15 C25,6 45,21 70,10 C85,5 92,16 100,9 L100,24 L0,24 Z" fill="rgba(225,29,72,0.12)"/>
-                                <path d="M0,15 C25,6 45,21 70,10 C85,5 92,16 100,9" fill="none" stroke="#e11d48" stroke-width="2"/>
-                            </svg>
-                        </div>
-
-                        <!-- Subtasks KPI card -->
-                        <div class="pd_kpi_card_v2 pd_kpi_v2_purple pd_row_clickable" t-on-click="() => this.openTaskCategory('subtasks')">
-                            <div class="pd_kpi_v2_top">
-                                <div class="pd_kpi_v2_icon"><i class="fa fa-sitemap"/></div>
-                                <div class="pd_kpi_v2_info">
-                                    <span class="pd_kpi_v2_label">Subtasks</span>
-                                    <div class="pd_kpi_v2_value"><t t-esc="state.data.kpis.total_subtasks"/></div>
-                                </div>
-                                <div t-att-class="'pd_kpi_v2_trend ' + state.data.kpis.total_subtasks_trend_class" t-att-title="state.data.kpis.total_subtasks_trend_title">
-                                    <i t-att-class="'fa ' + state.data.kpis.total_subtasks_trend_icon"/> <t t-esc="state.data.kpis.total_subtasks_trend"/>
-                                </div>
-                            </div>
-                            <svg class="pd_kpi_v2_wave" viewBox="0 0 100 24" preserveAspectRatio="none">
-                                <path d="M0,14 C25,5 45,22 70,9 C85,4 92,15 100,7 L100,24 L0,24 Z" fill="rgba(139,92,246,0.12)"/>
-                                <path d="M0,14 C25,5 45,22 70,9 C85,4 92,15 100,7" fill="none" stroke="#8b5cf6" stroke-width="2"/>
-                            </svg>
-                        </div>
-
-                        <!-- Timesheet hours logged by each person across this project -->
-                        <div class="pd_kpi_card_v2 pd_kpi_v2_teal pd_row_clickable" t-on-click="openProjectTimesheets">
-                            <div class="pd_kpi_v2_top">
-                                <div class="pd_kpi_v2_icon"><i class="fa fa-clock-o"/></div>
-                                <div class="pd_kpi_v2_info">
-                                    <span class="pd_kpi_v2_label">Timesheet Hours</span>
-                                    <div class="pd_kpi_v2_value"><t t-esc="state.data.kpis.total_timesheet_hours"/> h</div>
-                                </div>
-                                <div class="pd_kpi_v2_trend pd_trend_neutral">
-                                    <i class="fa fa-users"/> <t t-esc="state.data.kpis.timesheet_people_count"/>
-                                </div>
-                            </div>
-                            <div class="pd_timesheet_kpi_people">
-                                <t t-if="!state.data.timesheet_by_person || !state.data.timesheet_by_person.length">
-                                    <span>No hours logged yet</span>
-                                </t>
-                                <t t-foreach="(state.data.timesheet_by_person || []).slice(0, 3)" t-as="person" t-key="person_index">
-                                    <div class="pd_timesheet_kpi_person">
-                                        <span t-esc="person.name"/>
-                                        <strong><t t-esc="person.hours"/> h</strong>
-                                    </div>
-                                </t>
-                                <span t-if="state.data.timesheet_people_count > 3" class="pd_timesheet_kpi_more">Click to view all contributors</span>
-                            </div>
-                            <svg class="pd_kpi_v2_wave" viewBox="0 0 100 24" preserveAspectRatio="none">
-                                <path d="M0,15 C25,8 45,20 70,9 C85,5 92,16 100,8 L100,24 L0,24 Z" fill="rgba(6,182,212,0.12)"/>
-                                <path d="M0,15 C25,8 45,20 70,9 C85,5 92,16 100,8" fill="none" stroke="#06b6d4" stroke-width="2"/>
-                            </svg>
-                        </div>
-
-                        <!-- ── Chart: SDLC Phases · Tasks by Stage ── -->
-                    </div>
-                    <div class="pd_internal_charts_row">
-                        <div class="pd_chart_card_v2">
-                            <div class="pd_chart_header_v2">
-                                <div class="pd_card_title_v2"><i class="fa fa-pie-chart text-purple me-2"/>SDLC Phases · Tasks by Stage</div>
-                                <span class="pd_view_link" t-on-click="() => this.openTasks([['project_id','=',state.selectedProjectId]], 'All Tasks')">View Details <i class="fa fa-arrow-right ms-1"/></span>
-                            </div>
-                            <div class="pd_donut_wrapper">
-                                <canvas t-ref="chartDetailTaskStage" class="pd_canvas"/>
-                                <div class="pd_donut_center_text">
-                                    <div class="pd_donut_center_value"><t t-esc="state.data.sdlc_phases_total_tasks || state.data.project.total_tasks"/></div>
-                                    <div class="pd_donut_center_label">Tasks</div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="pd_chart_card_v2 pd_overall_plan_card">
-                            <div class="pd_chart_header_v2">
-                                <div class="pd_card_title_v2"><i class="fa fa-calendar-check-o text-success me-2"/>Overall Planned vs Completed</div>
-                                <span class="pd_view_link" t-on-click="openPlannedTasks" title="Click to view all planned tasks" style="cursor: pointer;">View Planned (<t t-esc="state.data.project.total_tasks || 0"/>) <i class="fa fa-arrow-right ms-1"/></span>
-                            </div>
-                            <div class="pd_donut_wrapper pd_overall_donut_wrapper">
-                                <canvas t-ref="chartOverallPlan" class="pd_canvas"/>
-                                <div class="pd_donut_center_text pd_row_clickable" t-on-click="openCompletedTasks" title="Click to view completed tasks" style="cursor: pointer;">
-                                    <div class="pd_donut_center_value"><t t-esc="state.data.project.done_tasks || 0"/> / <t t-esc="state.data.project.total_tasks || 0"/></div>
-                                    <div class="pd_donut_center_label">Completed</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ── Middle Row 2: Key Milestones / Phases, Resource Utilization, Daily Tasks ── -->
-                    <div class="pd_internal_mid_grid">
-                        <!-- SDLC Phases sourced from task stages -->
-                        <div class="pd_table_card_v2">
-                            <div class="pd_chart_header_v2">
-                                <div class="pd_card_title_v2"><i class="fa fa-code-fork text-primary me-2"/>Phases</div>
-                                <span t-if="state.data.sdlc_phases_total > 5" class="pd_view_link" t-on-click="toggleAllPhases">
-                                    <t t-esc="state.showAllPhases ? 'Show Less' : 'View All Phases'"/>
+                            <div t-att-class="'pdx_kpi pdx_clickable' + (state.data.kpis.overdue_tasks > 0 ? ' pdx_kpi_bad' : '')" t-on-click="() => this.openTaskCategory('overdue')">
+                                <span class="pdx_kpi_label">Overdue</span>
+                                <span class="pdx_kpi_value"><t t-esc="state.data.kpis.overdue_tasks || 0"/></span>
+                                <span class="pdx_kpi_sub">
+                                    <t t-if="state.data.kpis.overdue_tasks > 0">Past their deadline</t>
+                                    <t t-else="">Nothing past deadline</t>
                                 </span>
                             </div>
-                            <div class="ppd_milestone_list">
-                                <t t-if="!state.data.sdlc_phases || state.data.sdlc_phases.length === 0">
-                                    <div class="pd_empty_v2">No SDLC phases found for this project</div>
-                                </t>
-                                <t t-foreach="state.showAllPhases ? state.data.sdlc_phases : (state.data.sdlc_phases_preview || [])" t-as="phase" t-key="phase_index">
-                                    <div class="ppd_milestone_row pd_row_clickable" t-on-click="() => this.openPhaseTasks(phase)" title="View tasks in this phase">
-                                        <div class="ppd_milestone_dot" t-att-class="phase.progress === 100 ? 'ppd_dot_reached' : (phase.progress > 0 ? 'ppd_dot_active' : '')"/>
-                                        <span class="ppd_milestone_name text-truncate" t-att-title="phase.phase"><t t-esc="phase.phase"/><small class="text-muted ms-1">(<t t-esc="phase.task_count"/>)</small></span>
-                                        <div class="ppd_milestone_bar_wrap flex-grow-1 mx-2">
-                                            <div class="pd_bar_track_v2">
-                                                <div class="pd_bar_fill_v2 pd_fill_blue" t-att-style="'width: ' + phase.progress + '%'"/>
-                                            </div>
-                                        </div>
-                                        <span class="pd_bar_pct_v2"><t t-esc="phase.progress"/>%</span>
-                                    </div>
-                                </t>
+                            <div class="pdx_kpi pdx_clickable" t-on-click="openProjectTimesheets">
+                                <span class="pdx_kpi_label">Hours logged</span>
+                                <span class="pdx_kpi_value"><t t-esc="techSummary.hours"/><small> h</small></span>
+                                <span class="pdx_kpi_sub">
+                                    <t t-if="techSummary.people > 0"><t t-esc="techSummary.people"/> contributors</t>
+                                    <t t-else="">No hours logged yet</t>
+                                </span>
                             </div>
                         </div>
 
-                        <!-- Resource Utilization on this project -->
-                        <div class="pd_table_card_v2">
-                            <div class="pd_chart_header_v2">
-                                <div class="pd_card_title_v2"><i class="fa fa-users text-primary me-2"/>Resource Utilization</div>
-                                <span class="pd_view_link" t-on-click="openAllResourceTasks">View All <i class="fa fa-arrow-right ms-1"/></span>
-                            </div>
-                            <div class="pd_util_list">
-                                <t t-if="!state.data.resource_utilization || state.data.resource_utilization.length === 0">
-                                    <div class="pd_empty_v2">No team member assigned yet</div>
-                                </t>
-                                <t t-foreach="state.data.resource_utilization || []" t-as="res" t-key="res.name">
-                                    <div class="pd_util_row pd_row_clickable" t-on-click="() => this.openResourceTasks(res)" title="View this person's project tasks">
-                                        <div class="pd_util_name"><t t-esc="res.name"/></div>
-                                        <div class="pd_bar_wrap_v2 flex-grow-1 mx-2">
-                                            <div class="pd_bar_track_v2">
-                                                <div t-att-class="'pd_bar_fill_v2 ' + (res_index % 4 === 0 ? 'pd_fill_blue' : res_index % 4 === 1 ? 'pd_fill_green' : res_index % 4 === 2 ? 'pd_fill_orange' : 'pd_fill_purple')" t-att-style="'width: ' + res.utilization + '%'"/>
-                                            </div>
+                        <!-- ── Delivery + stages ── -->
+                        <div class="pdx_row pdx_row_delivery">
+                            <div class="pdx_card">
+                                <div class="pdx_card_head">
+                                    <span class="pdx_card_title">Delivery</span>
+                                    <span class="pdx_link" t-on-click="openPlannedTasks">View planned (<t t-esc="techSummary.total"/>)</span>
+                                </div>
+                                <div class="pdx_delivery">
+                                    <svg class="pdx_donut" viewBox="0 0 84 84" role="img" aria-label="Completed versus total tasks">
+                                        <circle class="pdx_donut_bg" cx="42" cy="42" r="34"/>
+                                        <circle class="pdx_donut_fg" cx="42" cy="42" r="34" transform="rotate(-90 42 42)"
+                                                t-att-stroke-dasharray="techSummary.dash + ' ' + techSummary.circ"/>
+                                        <text class="pdx_donut_text" x="42" y="42" text-anchor="middle" dominant-baseline="central">
+                                            <t t-esc="techSummary.done"/>/<t t-esc="techSummary.total"/>
+                                        </text>
+                                    </svg>
+                                    <div class="pdx_delivery_legend">
+                                        <div class="pdx_legend_row pdx_clickable" t-on-click="openCompletedTasks">
+                                            <i class="pdx_dot pdx_dot_good"/> <t t-esc="techSummary.done"/> completed
                                         </div>
-                                        <span class="pd_util_pct"><t t-esc="res.utilization"/>%</span>
+                                        <div class="pdx_legend_row pdx_clickable" t-on-click="openRemainingTasks">
+                                            <i class="pdx_dot pdx_dot_muted"/> <t t-esc="techSummary.remaining"/> remaining
+                                        </div>
                                     </div>
-                                </t>
-                            </div>
-                        </div>
-
-                        <!-- Daily Tasks for this project -->
-                        <div class="pd_table_card_v2">
-                            <div class="pd_chart_header_v2">
-                                <div class="pd_card_title_v2"><i class="fa fa-calendar-check-o text-primary me-2"/>Daily Tasks</div>
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 fw-bold">
-                                        <t t-esc="state.data.daily_tasks_total || (state.data.daily_tasks ? state.data.daily_tasks.length : 0)"/> Total
-                                    </span>
-                                    <span t-if="state.data.daily_logs_enabled" class="pd_view_link" t-on-click="openDailyLogs">View All <i class="fa fa-arrow-right ms-1"/></span>
                                 </div>
                             </div>
-                            <div class="pd_daily_tasks_list">
-                                <t t-if="!state.data.daily_tasks || state.data.daily_tasks.length === 0">
-                                    <div class="pd_empty_v2" t-esc="state.data.daily_logs_enabled ? 'No daily logs in this date range' : 'Daily Logs module is not installed'"/>
-                                </t>
-                                <t t-foreach="state.data.daily_tasks || []" t-as="task" t-key="task.id">
-                                    <div class="pd_daily_task_row pd_row_clickable" t-on-click="() => this.openDailyLog(task.id)">
-                                        <div class="d-flex align-items-center flex-grow-1 overflow-hidden me-2">
-                                            <i t-att-class="task.is_done ? 'fa fa-check-circle text-success me-2' : 'fa fa-circle-o text-purple me-2'"/>
-                                            <div class="overflow-hidden">
-                                                <span class="pd_daily_task_title text-truncate d-block" t-att-title="task.name"><t t-esc="task.name"/></span>
-                                                <small class="text-muted text-truncate d-block"><t t-esc="task.task_name"/> · <t t-esc="task.logged_by"/></small>
+
+                            <div class="pdx_card">
+                                <div class="pdx_card_head">
+                                    <span class="pdx_card_title">Tasks by stage</span>
+                                    <span class="pdx_link" t-on-click="onKpiTotalTasksClick">View all</span>
+                                </div>
+                                <t t-if="techStageSegments.length">
+                                    <div class="pdx_stagebar">
+                                        <t t-foreach="techStageSegments" t-as="seg" t-key="seg_index">
+                                            <div class="pdx_stageseg pdx_clickable"
+                                                 t-att-style="'width:' + seg.width + '%;background:' + seg.color"
+                                                 t-att-title="seg.label + ': ' + seg.count"
+                                                 t-on-click="() => this.openStageTasks(seg)"/>
+                                        </t>
+                                    </div>
+                                    <div class="pdx_stage_list">
+                                        <t t-foreach="techStageSegments" t-as="seg" t-key="seg_index">
+                                            <div class="pdx_stage_item pdx_clickable" t-on-click="() => this.openStageTasks(seg)">
+                                                <span class="pdx_stage_name"><i class="pdx_dot" t-att-style="'background:' + seg.color"/> <t t-esc="seg.label"/></span>
+                                                <span class="pdx_stage_count"><t t-esc="seg.count"/></span>
                                             </div>
+                                        </t>
+                                    </div>
+                                </t>
+                                <div t-else="" class="pdx_empty">No tasks in this scope yet.</div>
+                                <div class="pdx_chips">
+                                    <span class="pdx_chip pdx_clickable" t-on-click="() => this.openTaskCategory('planning')">Planning <b><t t-esc="state.data.kpis.planning_tasks || 0"/></b></span>
+                                    <span class="pdx_chip pdx_clickable" t-on-click="() => this.openTaskCategory('rework')">Re-work <b><t t-esc="state.data.kpis.rework_tasks || 0"/></b></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ── Team workload + needs attention ── -->
+                        <div class="pdx_row pdx_row_team">
+                            <div class="pdx_card">
+                                <div class="pdx_card_head">
+                                    <span class="pdx_card_title">
+                                        <t t-if="state.projectType === 'technical'">Technical team</t>
+                                        <t t-else="">Team workload</t>
+                                    </span>
+                                    <span class="pdx_card_hint">Progress by person</span>
+                                </div>
+                                <div class="pdx_team">
+                                    <t t-if="!techTeam.length">
+                                        <div class="pdx_empty">No team members assigned yet.</div>
+                                    </t>
+                                    <t t-foreach="techTeam" t-as="res" t-key="res_index">
+                                        <div class="pdx_member pdx_clickable" t-on-click="() => this.openResourceTasks(res)">
+                                            <span class="pdx_avatar"><t t-esc="res.initials"/></span>
+                                            <div class="pdx_member_main">
+                                                <div class="pdx_member_top">
+                                                    <span class="pdx_member_name" t-att-title="res.name"><t t-esc="res.name"/></span>
+                                                    <span class="pdx_member_meta">
+                                                        <t t-esc="res.active_tasks_count || 0"/> active
+                                                        <t t-if="res.overdue_tasks_count"><span class="pdx_text_bad">, <t t-esc="res.overdue_tasks_count"/> overdue</span></t>
+                                                    </span>
+                                                </div>
+                                                <div class="pdx_bar">
+                                                    <div t-att-class="'pdx_bar_fill ' + (res.overdue_tasks_count > 0 ? 'pdx_fill_bad' : 'pdx_fill_ok')"
+                                                         t-att-style="'width:' + res.barPct + '%'"/>
+                                                </div>
+                                            </div>
+                                            <span class="pdx_member_pct"><t t-esc="res.utilization || 0"/>%</span>
                                         </div>
-                                        <span class="pd_daily_time_badge">
-                                            <i class="fa fa-calendar me-1"/> <t t-esc="task.date"/>
+                                    </t>
+                                </div>
+                            </div>
+
+                            <div class="pdx_card">
+                                <div class="pdx_card_head">
+                                    <span class="pdx_card_title">Needs attention</span>
+                                    <span class="pdx_link" t-on-click="onKpiOverdueTasksClick">Overdue tasks</span>
+                                </div>
+                                <t t-if="!techAttention.length and (!state.data.alerts or !state.data.alerts.length)">
+                                    <div class="pdx_empty pdx_text_good"><i class="fa fa-check-circle me-1"/>Nothing needs attention.</div>
+                                </t>
+                                <t t-foreach="techAttention" t-as="item" t-key="item_index">
+                                    <div class="pdx_attn pdx_clickable" t-on-click="() => this.openTask(item.id)">
+                                        <div class="pdx_attn_main">
+                                            <span class="pdx_attn_name" t-att-title="item.name"><t t-esc="item.name"/></span>
+                                            <span t-if="item.meta" class="pdx_attn_meta"><t t-esc="item.meta"/></span>
+                                        </div>
+                                        <span t-att-class="'pdx_badge ' + (item.kind === 'overdue' ? 'pdx_b_red' : 'pdx_b_gray')">
+                                            <t t-if="item.kind === 'overdue'">Overdue, </t><t t-esc="item.when"/>
                                         </span>
                                     </div>
                                 </t>
+                                <t t-foreach="state.data.alerts || []" t-as="alert" t-key="alert_index">
+                                    <div class="pdx_alert"><i class="fa fa-exclamation-triangle me-2"/><t t-esc="alert.message"/></div>
+                                </t>
                             </div>
                         </div>
-                    </div>
 
-                    <!-- ── Middle Row 3: Main Tasks & Subtasks + SDLC Workflow & Stage Tracking ── -->
-                    <div class="pd_internal_bottom_grid">
-                        <!-- Main Tasks & Subtasks (Separated) -->
-                        <div class="pd_table_card_v2">
-                            <div class="pd_chart_header_v2">
-                                <div class="pd_card_title_v2"><i class="fa fa-check-square-o text-primary me-2"/>Main Tasks &amp; Subtasks</div>
-                                <span class="pd_view_link" t-on-click="() => this.openTasks([['project_id','=',state.selectedProjectId],['parent_id','=',false]], 'All Tasks')">
-                                    View All (<t t-esc="state.data.main_tasks_total || (state.data.main_and_subtasks ? state.data.main_and_subtasks.length : 0)"/>) <i class="fa fa-arrow-right ms-1"/>
+                        <!-- ── Main tasks ── -->
+                        <div class="pdx_card">
+                            <div class="pdx_card_head">
+                                <span class="pdx_card_title">Main tasks and subtasks</span>
+                                <span class="pdx_link" t-on-click="onKpiTotalTasksClick">
+                                    View all (<t t-esc="state.data.main_tasks_total || (state.data.main_and_subtasks ? state.data.main_and_subtasks.length : 0)"/>)
                                 </span>
                             </div>
-                            <table class="pd_table_v2">
-                                <thead>
-                                    <tr>
-                                        <th>Main Task</th>
-                                        <th>Subtasks</th>
-                                        <th>Progress</th>
-                                        <th>Status</th>
-                                        <th>Due Date</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <t t-if="!state.data.main_and_subtasks || state.data.main_and_subtasks.length === 0">
-                                        <tr><td colspan="5" class="pd_empty_v2">No tasks in this project</td></tr>
-                                    </t>
-                                    <t t-foreach="state.data.main_and_subtasks || []" t-as="mt" t-key="mt.id">
-                                        <tr class="pd_row_clickable" t-on-click="() => this.openTask(mt.id)">
-                                            <td>
-                                                <div class="d-flex align-items-center">
-                                                    <i t-att-class="'fa me-2 text-muted ' + (state.expandedTasks and state.expandedTasks[mt.id] ? 'fa-chevron-down text-primary' : 'fa-chevron-right')" t-on-click.stop="() => this.toggleSubtasks(mt.id)" style="font-size: 11px; cursor: pointer;"/>
-                                                    <span class="fw-bold text-dark"><t t-esc="mt.name"/></span>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <span class="badge bg-light text-dark border px-2 py-1"><t t-esc="mt.subtask_str"/></span>
-                                            </td>
-                                            <td style="width: 25%;">
-                                                <div class="pd_bar_wrap_v2">
-                                                    <div class="pd_bar_track_v2">
-                                                        <div t-att-class="'pd_bar_fill_v2 ' + (mt.progress === 100 ? 'pd_fill_green' : mt.progress >= 50 ? 'pd_fill_blue' : 'pd_fill_orange')" t-att-style="'width: ' + mt.progress + '%'"/>
-                                                    </div>
-                                                    <span class="pd_bar_pct_v2"><t t-esc="mt.progress"/>%</span>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <span t-att-class="'pd_status_badge ' + (mt.status === 'Completed' ? 'pd_status_completed' : mt.status === 'In Progress' ? 'pd_status_inprogress' : mt.status === 'Planning' ? 'pd_status_planning' : mt.status === 'Re-Work' ? 'pd_status_rework' : 'pd_status_notstarted')">
-                                                    <t t-esc="mt.status"/>
-                                                </span>
-                                            </td>
-                                            <td class="text-muted"><t t-esc="mt.due_date"/></td>
+                            <div class="pdx_table_wrap">
+                                <table class="pdx_table">
+                                    <thead>
+                                        <tr>
+                                            <th>Task</th>
+                                            <th>Subtasks</th>
+                                            <th class="pdx_col_progress">Progress</th>
+                                            <th>Status</th>
+                                            <th>Due</th>
                                         </tr>
-                                        <!-- Separated Subtasks Accordion -->
-                                        <t t-if="state.expandedTasks and state.expandedTasks[mt.id]">
-                                            <t t-foreach="mt.subtasks || []" t-as="st" t-key="st.id">
-                                                <tr class="pd_subtask_row" t-on-click="() => this.openTask(st.id)">
-                                                    <td colspan="2" class="ps-4">
-                                                        <i class="fa fa-level-up fa-rotate-90 me-2 text-muted"/>
-                                                        <span class="text-secondary"><t t-esc="st.name"/></span>
-                                                    </td>
-                                                    <td>
-                                                        <span class="badge bg-light text-muted border"><t t-esc="st.stage"/></span>
-                                                    </td>
-                                                    <td>
-                                                        <span t-if="st.is_done" class="badge bg-success-subtle text-success"><i class="fa fa-check me-1"/>Done</span>
-                                                        <span t-else="" class="badge bg-light text-secondary">In Progress</span>
-                                                    </td>
-                                                    <td class="text-muted"><t t-esc="st.deadline || 'No deadline'"/></td>
-                                                </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-if="!state.data.main_and_subtasks || state.data.main_and_subtasks.length === 0">
+                                            <tr><td colspan="5" class="pdx_empty">No tasks in this scope yet.</td></tr>
+                                        </t>
+                                        <t t-foreach="state.data.main_and_subtasks || []" t-as="mt" t-key="mt.id">
+                                            <tr class="pdx_clickable" t-on-click="() => this.openTask(mt.id)">
+                                                <td>
+                                                    <i t-att-class="'fa me-2 ' + (state.expandedTasks and state.expandedTasks[mt.id] ? 'fa-chevron-down' : 'fa-chevron-right')"
+                                                       t-on-click.stop="() => this.toggleSubtasks(mt.id)" style="font-size: 11px; cursor: pointer;"/>
+                                                    <span class="pdx_strong"><t t-esc="mt.name"/></span>
+                                                </td>
+                                                <td><span class="pdx_chip"><t t-esc="mt.subtask_str"/></span></td>
+                                                <td class="pdx_col_progress">
+                                                    <div class="pdx_inline_bar">
+                                                        <div class="pdx_bar">
+                                                            <div t-att-class="'pdx_bar_fill ' + (mt.progress === 100 ? 'pdx_fill_ok' : mt.progress >= 50 ? 'pdx_fill_info' : 'pdx_fill_warn')"
+                                                                 t-att-style="'width:' + mt.progress + '%'"/>
+                                                        </div>
+                                                        <span class="pdx_pct"><t t-esc="mt.progress"/>%</span>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <span t-att-class="'pdx_badge ' + (mt.status === 'Completed' ? 'pdx_b_green' : mt.status === 'In Progress' ? 'pdx_b_blue' : mt.status === 'Re-Work' ? 'pdx_b_red' : mt.status === 'Planning' ? 'pdx_b_amber' : 'pdx_b_gray')">
+                                                        <t t-esc="mt.status"/>
+                                                    </span>
+                                                </td>
+                                                <td class="pdx_muted"><t t-esc="mt.due_date"/></td>
+                                            </tr>
+                                            <t t-if="state.expandedTasks and state.expandedTasks[mt.id]">
+                                                <t t-foreach="mt.subtasks || []" t-as="st" t-key="st.id">
+                                                    <tr class="pdx_subrow pdx_clickable" t-on-click="() => this.openTask(st.id)">
+                                                        <td colspan="2" class="ps-4"><span class="pdx_muted"><t t-esc="st.name"/></span></td>
+                                                        <td><span class="pdx_chip"><t t-esc="st.stage"/></span></td>
+                                                        <td>
+                                                            <span t-if="st.is_done" class="pdx_badge pdx_b_green">Done</span>
+                                                            <span t-else="" class="pdx_badge pdx_b_gray">Open</span>
+                                                        </td>
+                                                        <td class="pdx_muted"><t t-esc="st.deadline || 'No deadline'"/></td>
+                                                    </tr>
+                                                </t>
                                             </t>
                                         </t>
-                                    </t>
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <!-- SDLC Workflow & Stage Tracking for this project (highlighting Planning & Re-Work) -->
-                        <div class="pd_table_card_v2">
-                            <div class="pd_chart_header_v2">
-                                <div class="pd_card_title_v2"><i class="fa fa-code-fork text-primary me-2"/>SDLC Workflow &amp; Stage Tracking</div>
-                                <span t-if="state.data.sdlc_phases_total > 5" class="pd_view_link" t-on-click="toggleAllPhases">
-                                    <t t-esc="state.showAllPhases ? 'Show Less' : 'View All Phases'"/> <i class="fa fa-arrow-right ms-1"/>
-                                </span>
+                                    </tbody>
+                                </table>
                             </div>
-                            <table class="pd_table_v2">
-                                <thead>
-                                    <tr>
-                                        <th>SDLC Phase</th>
-                                        <th>Tasks</th>
-                                        <th>Progress</th>
-                                        <th>Status</th>
-                                        <th>Target Date</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <t t-if="!state.data.sdlc_phases || state.data.sdlc_phases.length === 0">
-                                        <tr><td colspan="5" class="pd_empty_v2">No SDLC pipeline records found</td></tr>
-                                    </t>
-                                    <t t-foreach="state.showAllPhases ? state.data.sdlc_phases : (state.data.sdlc_phases_preview || [])" t-as="sdlc" t-key="sdlc_index">
-                                        <tr>
-                                            <td>
-                                                <span t-att-class="'pd_sdlc_phase_badge ' + (sdlc.is_rework ? 'pd_phase_rework' : sdlc.is_planning ? 'pd_phase_planning' : sdlc.phase.toLowerCase().includes('test') ? 'pd_phase_testing' : sdlc.phase.toLowerCase().includes('dev') ? 'pd_phase_dev' : 'pd_phase_impl')">
-                                                    <t t-esc="sdlc.phase"/>
-                                                </span>
-                                            </td>
-                                            <td class="fw-bold"><t t-esc="sdlc.task_count"/></td>
-                                            <td style="width: 25%;">
-                                                <div class="pd_bar_wrap_v2">
-                                                    <div class="pd_bar_track_v2">
-                                                        <div t-att-class="'pd_bar_fill_v2 ' + (sdlc.is_rework ? 'pd_fill_red' : sdlc.is_planning ? 'pd_fill_cyan' : 'pd_fill_blue')" t-att-style="'width: ' + sdlc.progress + '%'"/>
-                                                    </div>
-                                                    <span class="pd_bar_pct_v2"><t t-esc="sdlc.progress"/>%</span>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <span t-att-class="'pd_status_badge ' + (sdlc.is_rework ? 'pd_status_rework' : sdlc.status === 'Completed' || sdlc.status === 'Verified' ? 'pd_status_completed' : sdlc.status === 'In Progress' || sdlc.status === 'In Review' ? 'pd_status_inprogress' : 'pd_status_planning')">
-                                                    <t t-esc="sdlc.status"/>
-                                                </span>
-                                            </td>
-                                            <td class="text-muted"><t t-esc="sdlc.due_date"/></td>
-                                        </tr>
-                                    </t>
-                                </tbody>
-                            </table>
                         </div>
-                    </div>
 
-                    <!-- ── Bottom Row: 4 Cards (Screenshot 2 style) ── -->
-                    <div class="pd_internal_bottom_cards_grid">
-                        <!-- 1. Recently Created Tasks -->
-                        <div class="pd_mini_card_v2">
-                            <div class="pd_mini_card_header">
-                                <div class="pd_mini_card_title">
-                                    <i class="fa fa-calendar-plus-o text-primary me-2"/> Recently Created Tasks
+                        <!-- ── Projects, daily activity, recent tasks ── -->
+                        <div class="pdx_row pdx_row_three">
+                            <div class="pdx_card">
+                                <div class="pdx_card_head">
+                                    <span class="pdx_card_title">Projects by phase</span>
+                                    <span t-if="state.data.sdlc_phases_total > 5" class="pdx_link" t-on-click="toggleAllPhases">
+                                        <t t-esc="state.showAllPhases ? 'Show less' : 'View all'"/>
+                                    </span>
                                 </div>
-                                <span class="pd_view_link" t-on-click="() => this.openTasks([['project_id','=',state.selectedProjectId]], 'Recent Tasks')">View All <i class="fa fa-arrow-right ms-1"/></span>
+                                <t t-if="!state.data.sdlc_phases || state.data.sdlc_phases.length === 0">
+                                    <div class="pdx_empty">No technical projects found.</div>
+                                </t>
+                                <t t-foreach="state.showAllPhases ? state.data.sdlc_phases : (state.data.sdlc_phases_preview || [])" t-as="sdlc" t-key="sdlc_index">
+                                    <div class="pdx_proj pdx_clickable" t-on-click="() => this.openTasks([['project_id','=',sdlc.project_id]], sdlc.project_name)">
+                                        <div class="pdx_proj_top">
+                                            <span class="pdx_proj_name" t-att-title="sdlc.project_name"><t t-esc="sdlc.project_name"/></span>
+                                            <span t-att-class="'pdx_badge ' + (sdlc.is_rework ? 'pdx_b_red' : sdlc.is_planning ? 'pdx_b_amber' : sdlc.status === 'Completed' ? 'pdx_b_green' : 'pdx_b_blue')"><t t-esc="sdlc.phase"/></span>
+                                        </div>
+                                        <div class="pdx_inline_bar">
+                                            <div class="pdx_bar"><div class="pdx_bar_fill pdx_fill_info" t-att-style="'width:' + sdlc.progress + '%'"/></div>
+                                            <span class="pdx_pct"><t t-esc="sdlc.progress"/>%</span>
+                                        </div>
+                                        <div class="pdx_proj_meta"><t t-esc="sdlc.task_count"/> tasks, <t t-esc="sdlc.manager_name"/></div>
+                                    </div>
+                                </t>
                             </div>
-                            <div class="pd_mini_card_body">
+
+                            <div class="pdx_card">
+                                <div class="pdx_card_head">
+                                    <span class="pdx_card_title">Daily activity</span>
+                                    <span t-if="state.data.daily_logs_enabled" class="pdx_link" t-on-click="openDailyLogs">View all</span>
+                                </div>
+                                <t t-if="!state.data.daily_tasks || state.data.daily_tasks.length === 0">
+                                    <div class="pdx_empty" t-esc="state.data.daily_logs_enabled ? 'No daily logs in this date range.' : 'The Daily Logs module is not installed.'"/>
+                                </t>
+                                <t t-foreach="(state.data.daily_tasks || []).slice(0, 6)" t-as="task" t-key="task.id">
+                                    <div class="pdx_feed pdx_clickable" t-on-click="() => this.openDailyLog(task.id)">
+                                        <i t-att-class="'fa me-2 ' + (task.is_done ? 'fa-check-circle pdx_text_good' : 'fa-circle-o pdx_muted')"/>
+                                        <div class="pdx_feed_main">
+                                            <span class="pdx_feed_title" t-att-title="task.name"><t t-esc="task.name"/></span>
+                                            <span class="pdx_feed_meta"><t t-esc="task.task_name"/>, <t t-esc="task.logged_by"/></span>
+                                        </div>
+                                        <span class="pdx_muted pdx_nowrap"><t t-esc="task.date"/></span>
+                                    </div>
+                                </t>
+                            </div>
+
+                            <div class="pdx_card">
+                                <div class="pdx_card_head">
+                                    <span class="pdx_card_title">Recently created</span>
+                                    <span class="pdx_link" t-on-click="onKpiTotalTasksClick">View all</span>
+                                </div>
                                 <t t-if="!state.data.recent_activities || state.data.recent_activities.length === 0">
-                                    <div class="pd_empty_v2">No recent tasks</div>
+                                    <div class="pdx_empty">No recent tasks.</div>
                                 </t>
                                 <t t-foreach="state.data.recent_activities || []" t-as="item" t-key="item.id">
-                                    <div class="pd_mini_item pd_row_clickable" t-on-click="() => this.openTask(item.id)">
-                                        <div class="d-flex align-items-center overflow-hidden flex-grow-1 me-2">
-                                            <span class="pd_bullet_purple me-2"/>
-                                            <span class="pd_mini_text text-truncate" t-att-title="item.name"><t t-esc="item.name"/></span>
-                                        </div>
-                                        <span class="pd_mini_time text-nowrap"><t t-esc="item.time_ago"/> <i class="fa fa-chevron-right ms-1"/></span>
+                                    <div class="pdx_feed pdx_clickable" t-on-click="() => this.openTask(item.id)">
+                                        <i class="pdx_dot pdx_dot_info me-2"/>
+                                        <div class="pdx_feed_main"><span class="pdx_feed_title" t-att-title="item.name"><t t-esc="item.name"/></span></div>
+                                        <span class="pdx_muted pdx_nowrap"><t t-esc="item.time_ago"/></span>
                                     </div>
                                 </t>
                             </div>
                         </div>
 
-                        <!-- 2. Upcoming Deadlines -->
-                        <div class="pd_mini_card_v2">
-                            <div class="pd_mini_card_header">
-                                <div class="pd_mini_card_title">
-                                    <i class="fa fa-clock-o text-danger me-2"/> Upcoming Deadlines
-                                </div>
-                                <span class="pd_view_link" t-on-click="onKpiTotalTasksClick">View All <i class="fa fa-arrow-right ms-1"/></span>
-                            </div>
-                            <div class="pd_mini_card_body">
-                                <t t-if="!state.data.upcoming_deadlines || state.data.upcoming_deadlines.length === 0">
-                                    <div class="pd_empty_v2">No upcoming deadlines</div>
-                                </t>
-                                <t t-foreach="state.data.upcoming_deadlines || []" t-as="item" t-key="item.id">
-                                    <div class="pd_mini_item pd_row_clickable" t-on-click="() => this.openTask(item.id)">
-                                        <div class="d-flex align-items-center overflow-hidden flex-grow-1 me-2">
-                                            <i class="fa fa-calendar text-danger me-2" style="font-size: 13px;"/>
-                                            <span class="pd_mini_text text-truncate" t-att-title="item.name"><t t-esc="item.name"/></span>
-                                        </div>
-                                        <span class="pd_mini_time text-nowrap"><t t-esc="item.deadline"/> <i class="fa fa-chevron-right ms-1"/></span>
-                                    </div>
-                                </t>
-                            </div>
-                        </div>
-
-                        <!-- 3. Overdue Tasks -->
-                        <div class="pd_mini_card_v2">
-                            <div class="pd_mini_card_header">
-                                <div class="pd_mini_card_title">
-                                    <i class="fa fa-exclamation-triangle text-warning me-2"/> Overdue Tasks
-                                </div>
-                                <span class="pd_view_link" t-on-click="onKpiOverdueTasksClick">View All <i class="fa fa-arrow-right ms-1"/></span>
-                            </div>
-                            <div class="pd_mini_card_body">
-                                <t t-if="!state.data.overdue_task_data || state.data.overdue_task_data.length === 0">
-                                    <div class="pd_empty_v2 text-success"><i class="fa fa-check me-1"/>No overdue tasks!</div>
-                                </t>
-                                <t t-foreach="state.data.overdue_task_data || []" t-as="item" t-key="item.id">
-                                    <div class="pd_mini_item pd_row_clickable" t-on-click="() => this.openTask(item.id)">
-                                        <div class="d-flex align-items-center overflow-hidden flex-grow-1 me-2">
-                                            <span class="pd_bullet_red me-2"/>
-                                            <span class="pd_mini_text text-truncate" t-att-title="item.name"><t t-esc="item.name"/></span>
-                                        </div>
-                                        <span class="pd_mini_time text-danger text-nowrap"><t t-esc="item.time_ago"/> <i class="fa fa-chevron-right ms-1"/></span>
-                                    </div>
-                                </t>
-                            </div>
-                        </div>
-
-                        <!-- 4. Alerts -->
-                        <div class="pd_mini_card_v2">
-                            <div class="pd_mini_card_header">
-                                <div class="pd_mini_card_title">
-                                    <i class="fa fa-bell text-primary me-2"/> Alerts
-                                </div>
-                            </div>
-                            <div class="pd_mini_card_body">
-                                <t t-if="!state.data.alerts || state.data.alerts.length === 0">
-                                    <div class="pd_empty_v2 text-success"><i class="fa fa-check-circle me-1"/>All systems normal</div>
-                                </t>
-                                <t t-foreach="state.data.alerts || []" t-as="item" t-key="item_index">
-                                    <div class="pd_alert_banner">
-                                        <div class="d-flex align-items-center">
-                                            <i class="fa fa-exclamation-triangle text-danger me-2"/>
-                                            <span class="fw-semibold text-danger"><t t-esc="item.message"/></span>
-                                        </div>
-                                    </div>
-                                </t>
-                            </div>
-                        </div>
                     </div>
                 </t>
 
+            </t>
+        </div>
+    </t>
+
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <!-- TEAM WORKSPACES HUB                                                -->
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <t t-name="project_dashboard_v19c.TeamWorkspacesHub">
+        <div class="o_project_dashboard pd_workspace_hub_wrap">
+            <!-- ── Top Header ── -->
+            <div class="pd_header pd_workspace_hub_header bg-white rounded-3 shadow-sm p-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" t-on-click="onBackClick">
+                        <i class="fa fa-arrow-left me-1"/>Back to Dashboard
+                    </button>
+                    <div>
+                        <h4 class="mb-0 fw-bold text-dark d-flex align-items-center">
+                            <i class="fa fa-users text-primary me-2"/>Team Workspaces Hub
+                        </h4>
+                        <small class="text-muted">Open an engineer's dedicated project folder to manage their deliverables and perform tasks</small>
+                    </div>
+                </div>
+                <div>
+                    <button class="btn btn-primary btn-sm rounded-pill px-3" t-on-click="loadWorkspaces">
+                        <i class="fa fa-refresh me-1"/>Refresh Hub
+                    </button>
+                </div>
+            </div>
+
+            <!-- ── Loading state ── -->
+            <t t-if="state.loading">
+                <div class="pd_loading text-center py-5">
+                    <i class="fa fa-spinner fa-spin fa-2x text-primary"/>
+                    <p class="text-muted mt-2">Loading workspace data...</p>
+                </div>
+            </t>
+
+            <!-- ── Error state ── -->
+            <t t-elif="state.error">
+                <div class="alert alert-warning text-center py-4 my-3 rounded-3 shadow-sm bg-white border">
+                    <i class="fa fa-exclamation-triangle fa-2x text-warning mb-2"/>
+                    <h5 class="fw-bold text-dark">Could not load workspaces</h5>
+                    <p class="text-muted"><t t-esc="state.error"/></p>
+                    <button class="btn btn-primary btn-sm mt-2" t-on-click="loadWorkspaces">
+                        <i class="fa fa-refresh me-1"/> Try Again
+                    </button>
+                </div>
+            </t>
+
+            <!-- ── Workspaces Grid ── -->
+            <t t-elif="state.workspaces">
+                <t t-if="state.workspaces.length === 0">
+                    <div class="text-center py-5 bg-white rounded-3 shadow-sm border">
+                        <i class="fa fa-folder-open-o fa-3x text-muted mb-2"/>
+                        <h5 class="fw-bold text-dark">No Team Workspaces Found</h5>
+                        <p class="text-muted">No engineers or technical project leads with active assignments were found.</p>
+                    </div>
+                </t>
+                <div class="pd_workspace_grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 20px;">
+                    <t t-foreach="state.workspaces" t-as="m" t-key="m.id">
+                        <div class="pd_workspace_card bg-white rounded-3 shadow-sm p-4 d-flex flex-column justify-content-between border">
+                            <!-- Member Header -->
+                            <div>
+                                <div class="d-flex align-items-center justify-content-between mb-3">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="position-relative">
+                                            <img t-att-src="m.avatar_url" class="rounded-circle border" style="width: 54px; height: 54px; object-fit: cover;" alt="Avatar"/>
+                                            <span t-att-class="'position-absolute bottom-0 end-0 p-1 border border-white rounded-circle ' + (m.status === 'blocked' ? 'bg-danger' : m.status === 'review' ? 'bg-warning' : m.status === 'active' ? 'bg-success' : 'bg-secondary')" style="width: 12px; height: 12px;" t-att-title="m.status_label"/>
+                                        </div>
+                                        <div>
+                                            <h5 class="fw-bold text-dark mb-0"><t t-esc="m.name"/></h5>
+                                            <small class="text-muted d-block"><t t-esc="m.title"/></small>
+                                            <span t-att-class="'badge mt-1 ' + (m.status === 'blocked' ? 'bg-danger-subtle text-danger border border-danger-subtle' : m.status === 'review' ? 'bg-warning-subtle text-warning border border-warning-subtle' : m.status === 'active' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-light text-secondary border')">
+                                                <t t-esc="m.status_label"/>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <span class="badge bg-light text-secondary border font-monospace">
+                                        <i class="fa fa-id-badge me-1"/>ID #<t t-esc="m.id"/>
+                                    </span>
+                                </div>
+
+                                <!-- Projects Managed & Assigned Box -->
+                                <div class="pd_workspace_projects_box bg-light rounded-2 p-2 mb-3 border">
+                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                        <small class="text-muted fw-bold text-uppercase" style="font-size: 10px; letter-spacing: 0.5px;">
+                                            <i class="fa fa-folder-open text-primary me-1"/> PROJECTS MANAGED &amp; ASSIGNED (<t t-esc="m.owned_projects.length"/>)
+                                        </small>
+                                    </div>
+                                    <div class="d-flex align-items-center flex-wrap gap-2">
+                                        <t t-if="!m.owned_projects || m.owned_projects.length === 0">
+                                            <small class="text-muted">No projects assigned</small>
+                                        </t>
+                                        <t t-foreach="m.owned_projects" t-as="p" t-key="p.id">
+                                            <span class="pd_workspace_proj_btn badge bg-white text-dark border p-2 d-inline-flex align-items-center shadow-sm" t-on-click="() => this.openProjectSDLC(p.id, p.name)" style="cursor: pointer;" t-att-title="'Click to view tasks board for ' + p.name">
+                                                <i class="fa fa-folder text-warning me-1"/>
+                                                <strong class="me-1"><t t-esc="p.name"/></strong>
+                                                <span class="badge bg-primary-subtle text-primary rounded-pill"><t t-esc="p.progress"/>%</span>
+                                            </span>
+                                        </t>
+                                    </div>
+                                </div>
+
+                                <!-- 4 Metrics Box -->
+                                <div class="row g-2 mb-4 text-center">
+                                    <div class="col-3">
+                                        <div class="bg-light p-2 rounded-2 border">
+                                            <div class="fw-bold text-dark" style="font-size: 15px;"><t t-esc="m.active_tasks_count"/></div>
+                                            <small class="text-muted" style="font-size: 11px;">Active Tasks</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="bg-light p-2 rounded-2 border">
+                                            <div class="fw-bold text-success" style="font-size: 15px;"><t t-esc="m.completed_tasks_count"/></div>
+                                            <small class="text-muted" style="font-size: 11px;">Completed</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="bg-light p-2 rounded-2 border">
+                                            <div class="fw-bold text-danger" style="font-size: 15px;"><t t-esc="m.overdue_tasks_count"/></div>
+                                            <small class="text-muted" style="font-size: 11px;">Overdue</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="bg-light p-2 rounded-2 border">
+                                            <div class="fw-bold text-primary" style="font-size: 15px;"><t t-esc="m.logged_hours"/>h</div>
+                                            <small class="text-muted" style="font-size: 11px;">of <t t-esc="m.planned_hours"/>h</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div>
+                                <button class="btn btn-primary w-100 py-2 mb-2 fw-semibold shadow-sm" t-on-click="() => this.openWorkspace(m)">
+                                    <i class="fa fa-folder-open-o me-2"/>Open <t t-esc="m.name"/>'s Workspace Folder
+                                </button>
+                                <a href="javascript:void(0)" class="pd_view_link d-block text-center fw-semibold text-decoration-none" t-on-click="() => this.openMemberTasks(m)">
+                                    <i class="fa fa-tasks me-1"/>View All Tasks Board (<t t-esc="m.total_tasks_count"/>)
+                                </a>
+                            </div>
+                        </div>
+                    </t>
+                </div>
             </t>
         </div>
     </t>
