@@ -60,6 +60,21 @@
                         <option value="year" t-att-selected="state.dateFilter === 'year'">Last 12 Months</option>
                     </select>
 
+                    <select class="tdash-select" t-on-change="onRiskSeverityChange" title="Filter Open Risks by Severity">
+                        <option value="all" t-att-selected="state.riskSeverity === 'all'">All Risk Severities</option>
+                        <option value="high" t-att-selected="state.riskSeverity === 'high'">High Severity</option>
+                        <option value="medium" t-att-selected="state.riskSeverity === 'medium'">Medium Severity</option>
+                        <option value="low" t-att-selected="state.riskSeverity === 'low'">Low Severity</option>
+                    </select>
+
+                    <button type="button" class="tdash-refresh-btn" t-on-click="exportGovCsv" title="Export Current Queue to CSV">
+                        <i class="fa fa-download"/>
+                    </button>
+
+                    <button type="button" class="tdash-refresh-btn" t-on-click="printDashboard" title="Print Summary">
+                        <i class="fa fa-print"/>
+                    </button>
+
                     <button type="button" class="tdash-primary-btn" t-on-click="openCreateTask">
                         <i class="fa fa-plus me-1"/> New Task
                     </button>
@@ -95,6 +110,23 @@
                             <button type="button" class="tdash-chip-close" t-on-click="() => this.filterByProject(null)" title="Clear Project Filter">×</button>
                         </span>
                     </div>
+
+                    <!-- 0. Needs Attention Today Priority Strip -->
+                    <section t-if="state.data.needs_attention &amp;&amp; state.data.needs_attention.length" class="tdash-attention-strip">
+                        <div class="tdash-attention-label">
+                            <i class="fa fa-bolt me-1"/> Needs Attention Today
+                        </div>
+                        <div class="tdash-attention-list">
+                            <t t-foreach="state.data.needs_attention" t-as="item" t-key="item.kind + '-' + item.id">
+                                <button type="button" class="tdash-attention-item" t-on-click="() => this.openAttentionItem(item)">
+                                    <span t-att-class="'tdash-rag-dot tdash-rag-' + item.severity"/>
+                                    <strong class="tdash-attention-title" t-esc="item.title"/>
+                                    <span class="tdash-attention-sub" t-esc="item.subtitle"/>
+                                    <span t-att-class="'tdash-attention-badge tdash-badge-' + item.severity" t-esc="item.badge"/>
+                                </button>
+                            </t>
+                        </div>
+                    </section>
 
                     <!-- 1. Primary KPI Strip -->
                     <section class="tdash-kpi-grid">
@@ -147,19 +179,46 @@
                         <div class="tdash-kpi-card clickable tdash-accent-indigo" t-on-click="openTimesheets">
                             <div class="tdash-kpi-label">Logged Hours</div>
                             <div class="tdash-kpi-value"><t t-esc="kpis.logged_hours"/>h</div>
-                            <div class="tdash-kpi-meta">Click to view timesheets</div>
+                            <div class="tdash-kpi-meta">
+                                <span t-if="kpis.hours_trend &gt; 0" class="text-green">▲ +<t t-esc="kpis.hours_trend"/>h vs prev 7d</span>
+                                <span t-elif="kpis.hours_trend &lt; 0" class="text-red">▼ <t t-esc="kpis.hours_trend"/>h vs prev 7d</span>
+                                <span t-else="">Click to view timesheets</span>
+                            </div>
                         </div>
-                        <div t-if="filteredGovernanceRows.length &gt; state.govPageSize" class="d-flex justify-content-between align-items-center px-3 py-2 border-top">
-                            <span class="text-muted small">
-                                Page <t t-esc="state.govPage"/> of <t t-esc="govTotalPages"/> (<t t-esc="filteredGovernanceRows.length"/> records)
-                            </span>
-                            <div class="btn-group btn-group-sm">
-                                <button type="button" class="btn btn-outline-secondary" t-att-disabled="state.govPage &lt;= 1" t-on-click="() => this.setGovPage(state.govPage - 1)">
-                                    Previous
+                    </section>
+
+                    <!-- 1b. Executive RAG Health, Overdue Aging & SDLC Bottleneck Strip -->
+                    <section class="tdash-diagnostics-strip">
+                        <div class="tdash-diag-card">
+                            <span class="tdash-diag-title">Project Health (RAG)</span>
+                            <div class="tdash-diag-pills">
+                                <button type="button" t-att-class="'tdash-rag-pill ' + (state.ragFilter === 'green' ? 'active' : '')" t-on-click="() => this.setRagFilter('green')">
+                                    <span class="tdash-rag-dot tdash-rag-green"/> On Track <strong t-esc="state.data.rag_counts.green"/>
                                 </button>
-                                <button type="button" class="btn btn-outline-secondary" t-att-disabled="state.govPage &gt;= govTotalPages" t-on-click="() => this.setGovPage(state.govPage + 1)">
-                                    Next
+                                <button type="button" t-att-class="'tdash-rag-pill ' + (state.ragFilter === 'amber' ? 'active' : '')" t-on-click="() => this.setRagFilter('amber')">
+                                    <span class="tdash-rag-dot tdash-rag-amber"/> At Risk <strong t-esc="state.data.rag_counts.amber"/>
                                 </button>
+                                <button type="button" t-att-class="'tdash-rag-pill ' + (state.ragFilter === 'red' ? 'active' : '')" t-on-click="() => this.setRagFilter('red')">
+                                    <span class="tdash-rag-dot tdash-rag-red"/> Critical <strong t-esc="state.data.rag_counts.red"/>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="tdash-diag-card">
+                            <span class="tdash-diag-title">Overdue Aging</span>
+                            <div class="tdash-diag-pills">
+                                <t t-foreach="state.data.overdue_aging" t-as="b" t-key="b.key">
+                                    <button type="button" t-att-class="'tdash-rag-pill ' + (state.agingFilter === b.key ? 'active' : '')" t-on-click="() => this.selectAgingBucket(b.key)">
+                                        <span t-att-class="'tdash-rag-dot tdash-rag-' + b.color"/> <t t-esc="b.label"/> <strong t-esc="b.count"/>
+                                    </button>
+                                </t>
+                            </div>
+                        </div>
+                        <div t-if="state.data.sdlc_bottleneck" class="tdash-diag-card tdash-bottleneck-card">
+                            <span class="tdash-diag-title">SDLC Bottleneck</span>
+                            <div class="tdash-bottleneck-text">
+                                <strong t-esc="state.data.sdlc_bottleneck.label"/>:
+                                <span class="text-red fw-semibold"><t t-esc="state.data.sdlc_bottleneck.overdue_count"/> overdue</span>
+                                (avg <t t-esc="state.data.sdlc_bottleneck.avg_days_late"/>d late)
                             </div>
                         </div>
                     </section>
@@ -240,21 +299,12 @@
                                         <div class="tdash-mini-bar-done"
                                              t-att-style="'width:' + this.getCompletionBarWidth(m.completed, m.completed + m.not_completed)"/>
                                     </div>
+                                    <div class="tdash-member-util">
+                                        <span>Utilization: <strong t-esc="m.utilization_pct"/>%</span>
+                                        <span t-if="m.rework &gt; 0" class="text-amber">Rework: <strong t-esc="m.rework"/></span>
+                                    </div>
                                 </div>
                             </t>
-                        </div>
-                        <div t-if="filteredGovernanceRows.length &gt; state.govPageSize" class="d-flex justify-content-between align-items-center px-3 py-2 border-top">
-                            <span class="text-muted small">
-                                Page <t t-esc="state.govPage"/> of <t t-esc="govTotalPages"/> (<t t-esc="filteredGovernanceRows.length"/> records)
-                            </span>
-                            <div class="btn-group btn-group-sm">
-                                <button type="button" class="btn btn-outline-secondary" t-att-disabled="state.govPage &lt;= 1" t-on-click="() => this.setGovPage(state.govPage - 1)">
-                                    Previous
-                                </button>
-                                <button type="button" class="btn btn-outline-secondary" t-att-disabled="state.govPage &gt;= govTotalPages" t-on-click="() => this.setGovPage(state.govPage + 1)">
-                                    Next
-                                </button>
-                            </div>
                         </div>
                     </section>
 

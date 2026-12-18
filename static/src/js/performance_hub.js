@@ -18,6 +18,9 @@ export class TechnicalDashboardV19 extends Component {
             selectedUserId: null,
             selectedProjectId: null,
             dateFilter: "all",      // "all" | "week" | "month" | "quarter" | "year"
+            riskSeverity: "all",    // "all" | "high" | "medium" | "low"
+            ragFilter: "all",       // "all" | "green" | "amber" | "red"
+            agingFilter: null,      // null | "1_3" | "4_7" | "8_plus"
             sdlcScope: "all",       // "all" | "main" | "sub"
             activeGovTab: "overdue",// "overdue" | "client_actions" | "risks" | "rework" | "cancelled"
             govPage: 1,
@@ -44,6 +47,7 @@ export class TechnicalDashboardV19 extends Component {
                 user_id: this.state.selectedUserId,
                 date_filter: this.state.dateFilter,
                 project_id: this.state.selectedProjectId,
+                risk_severity: this.state.riskSeverity,
             });
             this.state.data = result;
             if (this.state.mode === "individual" && !this.state.selectedUserId) {
@@ -95,6 +99,66 @@ export class TechnicalDashboardV19 extends Component {
         await this.loadData();
     }
 
+    async onRiskSeverityChange(ev) {
+        this.state.riskSeverity = ev.target.value || "all";
+        await this.loadData();
+    }
+
+    setRagFilter(key) {
+        this.state.ragFilter = this.state.ragFilter === key ? "all" : key;
+    }
+
+    selectAgingBucket(bucketKey) {
+        this.state.activeGovTab = "overdue";
+        this.state.agingFilter = this.state.agingFilter === bucketKey ? null : bucketKey;
+        this.state.govSearch = "";
+        this.state.govPage = 1;
+        const el = document.getElementById("tdash-governance-panel");
+        if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+    }
+
+    filterGovBySdlcPhase(phase) {
+        this.state.activeGovTab = "overdue";
+        this.state.agingFilter = null;
+        this.state.govSearch = this.state.govSearch === phase.label ? "" : phase.label;
+        this.state.govPage = 1;
+        const el = document.getElementById("tdash-governance-panel");
+        if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+    }
+
+    openAttentionItem(item) {
+        if (!item) return;
+        if (item.kind === "risk") return this.openRiskForm(item.id);
+        if (item.kind === "client_action") return this.openClientActionForm(item.id);
+        return this.openTaskForm(item.id);
+    }
+
+    exportGovCsv() {
+        const rows = this.filteredGovernanceRows;
+        if (!rows.length) {
+            this.notification.add("No rows to export.", { type: "warning" });
+            return;
+        }
+        const headers = Object.keys(rows[0]).filter((k) => !k.endsWith("_ids"));
+        const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const csv = [headers.join(","), ...rows.map((r) => headers.map((h) => esc(r[h])).join(","))].join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `technical_dashboard_${this.state.activeGovTab}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    printDashboard() {
+        window.print();
+    }
+
     setSdlcScope(scope) {
         this.state.sdlcScope = scope;
     }
@@ -102,6 +166,7 @@ export class TechnicalDashboardV19 extends Component {
     selectGovTab(tabKey, scroll = false) {
         this.state.activeGovTab = tabKey;
         this.state.govSearch = "";
+        this.state.agingFilter = null;
         this.state.govPage = 1;
         if (scroll) {
             const el = document.getElementById("tdash-governance-panel");
@@ -142,6 +207,7 @@ export class TechnicalDashboardV19 extends Component {
 
         return list
             .filter((p) => {
+                if (this.state.ragFilter !== "all" && p.health_key !== this.state.ragFilter) return false;
                 if (status !== "all" && p.status_key !== status) return false;
                 if (q && !p.name.toLowerCase().includes(q) && !p.owner_name.toLowerCase().includes(q)) {
                     return false;
@@ -157,7 +223,16 @@ export class TechnicalDashboardV19 extends Component {
     }
 
     get filteredGovernanceRows() {
-        const rows = this.state.data?.governance_lists?.[this.state.activeGovTab] || [];
+        let rows = this.state.data?.governance_lists?.[this.state.activeGovTab] || [];
+        if (this.state.activeGovTab === "overdue" && this.state.agingFilter) {
+            rows = rows.filter((r) => {
+                const d = r.days_late || 0;
+                if (this.state.agingFilter === "1_3") return d >= 1 && d <= 3;
+                if (this.state.agingFilter === "4_7") return d >= 4 && d <= 7;
+                if (this.state.agingFilter === "8_plus") return d > 7;
+                return true;
+            });
+        }
         const q = this.state.govSearch.trim().toLowerCase();
         if (!q) return rows;
         return rows.filter((r) =>

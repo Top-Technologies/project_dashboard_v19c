@@ -133,7 +133,7 @@ def _date_cutoff(date_filter, today_date):
 class PerformanceHubController(http.Controller):
 
     @http.route('/project_dashboard_v19c/performance_hub_data', type='jsonrpc', auth='user')
-    def get_performance_hub_data(self, mode='team', user_id=None, date_filter='all', project_id=None, **kwargs):
+    def get_performance_hub_data(self, mode='team', user_id=None, date_filter='all', project_id=None, risk_severity='all', **kwargs):
         user = request.env.user
         if not (
             user.has_group('project.group_project_manager')
@@ -235,6 +235,8 @@ class PerformanceHubController(http.Controller):
         # 5. Risks & Client Actions
         all_risks = RiskIssue.search([('project_id', 'in', all_projects.ids)])
         open_risks_all = all_risks.filtered(lambda r: r.status in ('open', 'in_progress'))
+        if risk_severity and risk_severity != 'all':
+            open_risks_all = open_risks_all.filtered(lambda r: r.severity == risk_severity)
 
         all_client_actions = ClientAction.search([('project_id', 'in', all_projects.ids)])
         pending_ca_all = all_client_actions.filtered(lambda c: not c.is_done and c.status in ('pending', 'in_progress'))
@@ -273,6 +275,49 @@ class PerformanceHubController(http.Controller):
         overdue_tasks = scoped_tasks.filtered(lambda t: _is_task_overdue(t, today_date))
         rework_tasks = scoped_tasks.filtered(_is_task_rework)
 
+        active_denom = max(1, len(not_completed_tasks) + len(completed_tasks))
+        overdue_pct = round(len(overdue_tasks) * 100.0 / active_denom, 1) if (not_completed_tasks or completed_tasks) else 0.0
+        rework_pct = round(len(rework_tasks) * 100.0 / active_denom, 1) if (not_completed_tasks or completed_tasks) else 0.0
+        high_risks_count = len(scoped_risks.filtered(lambda r: r.severity == 'high'))
+
+        # Trend deltas (last 7 days vs prior 7 days)
+        week_ago = today_date - timedelta(days=7)
+        two_weeks_ago = today_date - timedelta(days=14)
+        week_ago_dt = datetime.combine(week_ago, datetime.min.time())
+        two_weeks_ago_dt = datetime.combine(two_weeks_ago, datetime.min.time())
+        new_tasks_cur = len(scoped_tasks.filtered(lambda t: t.create_date and t.create_date >= week_ago_dt))
+        new_tasks_prev = len(scoped_tasks.filtered(lambda t: t.create_date and two_weeks_ago_dt <= t.create_date < week_ago_dt))
+        hours_cur = sum(
+            float(ts.unit_amount or 0.0) for ts in all_timesheets
+            if ts.date and ts.date >= week_ago and (
+                mode != 'individual' or not selected_user_id
+                or (ts.user_id and ts.user_id.id == selected_user_id)
+                or (ts.employee_id and ts.employee_id.user_id and ts.employee_id.user_id.id == selected_user_id)
+            )
+        )
+        hours_prev = sum(
+            float(ts.unit_amount or 0.0) for ts in all_timesheets
+            if ts.date and two_weeks_ago <= ts.date < week_ago and (
+                mode != 'individual' or not selected_user_id
+                or (ts.user_id and ts.user_id.id == selected_user_id)
+                or (ts.employee_id and ts.employee_id.user_id and ts.employee_id.user_id.id == selected_user_id)
+            )
+        )
+
+        # Overdue aging buckets
+        aging_buckets = {
+            '1_3': {'key': '1_3', 'label': '1–3 days', 'count': 0, 'task_ids': [], 'color': 'amber'},
+            '4_7': {'key': '4_7', 'label': '4–7 days', 'count': 0, 'task_ids': [], 'color': 'orange'},
+            '8_plus': {'key': '8_plus', 'label': '> 7 days', 'count': 0, 'task_ids': [], 'color': 'red'},
+        }
+        for t in overdue_tasks:
+            dl = _to_date(t.date_deadline) or _to_date(getattr(t, 'end_date', None))
+            d_late = (today_date - dl).days if dl else 0
+            b_key = '1_3' if d_late <= 3 else ('4_7' if d_late <= 7 else '8_plus')
+            aging_buckets[b_key]['count'] += 1
+            aging_buckets[b_key]['task_ids'].append(t.id)
+        overdue_aging = [aging_buckets['1_3'], aging_buckets['4_7'], aging_buckets['8_plus']]
+
         kpis = {
             'total_projects': len(scoped_projects),
             'total_tasks': len(scoped_tasks),
@@ -287,11 +332,18 @@ class PerformanceHubController(http.Controller):
             'overdue_tasks': len(overdue_tasks),
             'overdue_main': len(overdue_tasks.filtered(lambda t: not t.parent_id)),
             'overdue_sub': len(overdue_tasks.filtered(lambda t: bool(t.parent_id))),
+            'overdue_pct': overdue_pct,
+            'overdue_alert': 'red' if overdue_pct > 15 else ('amber' if overdue_pct > 10 else 'neutral'),
             'logged_hours': total_logged_hours,
+            'hours_trend': round(hours_cur - hours_prev, 1),
+            'new_tasks_trend': new_tasks_cur - new_tasks_prev,
             'client_pending_count': len(scoped_client_actions),
             'open_risks_count': len(scoped_risks),
-            'high_risks_count': len(scoped_risks.filtered(lambda r: r.severity == 'high')),
+            'high_risks_count': high_risks_count,
+            'risk_alert': 'red' if high_risks_count > 0 else ('amber' if len(scoped_risks) > 0 else 'neutral'),
             'rework_count': len(rework_tasks),
+            'rework_pct': rework_pct,
+            'rework_alert': 'red' if rework_pct > 10 else ('amber' if rework_pct > 5 else 'neutral'),
             'cancelled_count': len(cancelled_tasks),
             'scoped_task_ids': scoped_tasks.ids,
             'completed_task_ids': completed_tasks.ids,
@@ -301,11 +353,12 @@ class PerformanceHubController(http.Controller):
             'cancelled_task_ids': cancelled_tasks.ids,
         }
 
-        # 8. SDLC Breakdown (Exact integer counts)
+        # 8. SDLC Breakdown (Exact integer counts + bottleneck tracking)
         sdlc_map = {
             key: {
                 'key': key, 'label': label, 'color': color,
                 'all': 0, 'main': 0, 'sub': 0,
+                'overdue_count': 0, 'total_days_late': 0, 'avg_days_late': 0.0,
                 'task_ids': [], 'main_ids': [], 'sub_ids': [],
             }
             for key, label, color in SDLC_PHASES
@@ -321,7 +374,22 @@ class PerformanceHubController(http.Controller):
             else:
                 bucket['main'] += 1
                 bucket['main_ids'].append(t.id)
-        sdlc_breakdown = [sdlc_map[k] for k, _, _ in SDLC_PHASES]
+            if _is_task_overdue(t, today_date):
+                dl = _to_date(t.date_deadline) or _to_date(getattr(t, 'end_date', None))
+                bucket['overdue_count'] += 1
+                bucket['total_days_late'] += (today_date - dl).days if dl else 0
+        sdlc_breakdown = []
+        for k, _, _ in SDLC_PHASES:
+            b = sdlc_map[k]
+            if b['overdue_count']:
+                b['avg_days_late'] = round(b['total_days_late'] / b['overdue_count'], 1)
+            sdlc_breakdown.append(b)
+        bottleneck_candidates = [b for b in sdlc_breakdown if b['overdue_count'] > 0]
+        sdlc_bottleneck = (
+            max(bottleneck_candidates, key=lambda b: (b['overdue_count'], b['avg_days_late']))
+            if bottleneck_candidates
+            else None
+        )
 
         # 9. Tasks by Stage (Exact integer counts — NO percentages)
         stage_map = {
@@ -340,6 +408,7 @@ class PerformanceHubController(http.Controller):
         tasks_by_stage = [stage_map[label] for label, _ in STAGE_BUCKETS]
 
         # 10. Team Workspace & Individual Performance Matrix
+        capacity_hours = 40.0 if date_filter == 'week' else (160.0 if date_filter == 'month' else (480.0 if date_filter == 'quarter' else 160.0))
         team_workspace = []
         for u in team_users:
             u_tasks = all_tasks.filtered(lambda t: u.id in t.user_ids.ids)
@@ -355,6 +424,8 @@ class PerformanceHubController(http.Controller):
             for p in all_projects:
                 if p.user_id.id == u.id:
                     u_proj_ids.add(p.id)
+            u_hours = round(hours_by_user.get(u.id, 0.0), 1)
+            util_pct = min(100, round(u_hours * 100.0 / capacity_hours)) if capacity_hours else 0
             team_workspace.append({
                 'user_id': u.id,
                 'name': u.name,
@@ -370,12 +441,14 @@ class PerformanceHubController(http.Controller):
                 'rework': len(u_rework),
                 'cancelled': len(u_cancel),
                 'open_risks': len(u_risks),
-                'logged_hours': round(hours_by_user.get(u.id, 0.0), 1),
+                'logged_hours': u_hours,
+                'utilization_pct': util_pct,
             })
 
-        # 11. Project Portfolio & Individual Distribution
+        # 11. Project Portfolio & Individual Distribution (+ RAG Health)
         status_labels = dict(Project._fields['x_project_status'].selection) if 'x_project_status' in Project._fields else {}
         project_portfolio = []
+        rag_counts = {'green': 0, 'amber': 0, 'red': 0}
         for p in scoped_projects:
             p_tasks = scoped_tasks.filtered(lambda t: t.project_id.id == p.id)
             p_main = p_tasks.filtered(lambda t: not t.parent_id)
@@ -386,7 +459,17 @@ class PerformanceHubController(http.Controller):
             p_overdue = p_tasks.filtered(lambda t: _is_task_overdue(t, today_date))
             p_rework = p_tasks.filtered(_is_task_rework)
             p_risks = scoped_risks.filtered(lambda r: r.project_id.id == p.id)
+            p_high_risks = p_risks.filtered(lambda r: r.severity == 'high')
             p_ca = scoped_client_actions.filtered(lambda c: c.project_id.id == p.id)
+
+            p_rework_rate = (len(p_rework) * 100.0 / max(1, len(p_tasks))) if p_tasks else 0.0
+            if len(p_high_risks) >= 1 or len(p_overdue) >= 3 or p_rework_rate > 15:
+                health_key, health_label = 'red', 'Critical'
+            elif len(p_overdue) >= 1 or len(p_risks) >= 1 or p_rework_rate > 5 or len(p_ca) >= 2:
+                health_key, health_label = 'amber', 'At Risk'
+            else:
+                health_key, health_label = 'green', 'On Track'
+            rag_counts[health_key] += 1
 
             dist_counter = {}
             for t in p_tasks:
@@ -422,6 +505,8 @@ class PerformanceHubController(http.Controller):
                 'open_risks': len(p_risks),
                 'client_pending': len(p_ca),
                 'logged_hours': p_hours,
+                'health_key': health_key,
+                'health_label': health_label,
                 'member_distribution': member_distribution,
             })
 
@@ -480,17 +565,57 @@ class PerformanceHubController(http.Controller):
             'cancelled': [_serialize_task(t) for t in cancelled_tasks],
         }
 
+        # 13. Needs Attention Today (Top 5 Priority Blockers)
+        attention_items = []
+        for r in scoped_risks.filtered(lambda x: x.severity == 'high'):
+            attention_items.append({
+                'kind': 'risk',
+                'id': r.id,
+                'title': r.name,
+                'subtitle': r.project_id.name if r.project_id else '-',
+                'badge': 'High Risk',
+                'severity': 'red',
+            })
+        for c in scoped_client_actions:
+            if c.date_due and (today_date - c.date_due).days > 5:
+                attention_items.append({
+                    'kind': 'client_action',
+                    'id': c.id,
+                    'title': c.name,
+                    'subtitle': c.project_id.name if c.project_id else '-',
+                    'badge': f'Client Pending ({(today_date - c.date_due).days}d)',
+                    'severity': 'amber',
+                })
+        for t in overdue_tasks.sorted(key=lambda x: _to_date(x.date_deadline) or today_date):
+            dl = _to_date(t.date_deadline) or _to_date(getattr(t, 'end_date', None))
+            d_late = (today_date - dl).days if dl else 0
+            if d_late > 7:
+                attention_items.append({
+                    'kind': 'task',
+                    'id': t.id,
+                    'title': t.name,
+                    'subtitle': t.project_id.name if t.project_id else '-',
+                    'badge': f'{d_late}d Overdue',
+                    'severity': 'red',
+                })
+        needs_attention = attention_items[:5]
+
         return {
             'mode': mode,
             'selected_user_id': selected_user_id,
             'selected_project_id': selected_project_id,
+            'risk_severity': risk_severity,
             'project_options': project_options,
             'current_user_id': user.id,
             'current_user_name': user.name,
             'date_filter': date_filter,
             'team_members': team_members_meta,
             'kpis': kpis,
+            'rag_counts': rag_counts,
+            'overdue_aging': overdue_aging,
             'sdlc_breakdown': sdlc_breakdown,
+            'sdlc_bottleneck': sdlc_bottleneck,
+            'needs_attention': needs_attention,
             'tasks_by_stage': tasks_by_stage,
             'team_workspace': team_workspace,
             'project_portfolio': project_portfolio,
