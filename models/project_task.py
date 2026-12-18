@@ -421,3 +421,36 @@ class ProjectTask(models.Model):
         return tasks
 
 
+
+    def action_convert_to_project(self):
+        """Convert this task into a new Technical Project, moving any sub-tasks into it."""
+        self.ensure_one()
+        project_vals = {
+            'name': self.name,
+            'description': self.description or False,
+            'partner_id': self.partner_id.id if self.partner_id else False,
+            'user_id': self.user_ids[:1].id if self.user_ids else self.env.user.id,
+            'company_id': self.company_id.id if self.company_id else self.env.company.id,
+        }
+        if 'x_project_type' in self.env['project.project']._fields:
+            project_vals['x_project_type'] = 'technical'
+        project = self.env['project.project'].create(project_vals)
+        if self.child_ids:
+            self.child_ids.write({
+                'project_id': project.id,
+                'parent_id': False,
+            })
+        self.message_post(
+            body=_('Converted to Project: %s') % project.display_name
+        )
+        project.message_post(
+            body=_('Created from Task: %s') % self.display_name
+        )
+        return {
+            'type': 'ir.actions.act_window',
+            'name': project.name,
+            'res_model': 'project.project',
+            'view_mode': 'form',
+            'res_id': project.id,
+            'target': 'current',
+        }
