@@ -20,6 +20,8 @@ export class TechnicalDashboardV19 extends Component {
             dateFilter: "all",      // "all" | "week" | "month" | "quarter" | "year"
             sdlcScope: "all",       // "all" | "main" | "sub"
             activeGovTab: "overdue",// "overdue" | "client_actions" | "risks" | "rework" | "cancelled"
+            govPage: 1,
+            govPageSize: 10,
             projectSearch: "",
             projectStatusFilter: "all",
             projectSortBy: "total_tasks",
@@ -100,6 +102,7 @@ export class TechnicalDashboardV19 extends Component {
     selectGovTab(tabKey, scroll = false) {
         this.state.activeGovTab = tabKey;
         this.state.govSearch = "";
+        this.state.govPage = 1;
         if (scroll) {
             const el = document.getElementById("tdash-governance-panel");
             if (el) {
@@ -127,6 +130,7 @@ export class TechnicalDashboardV19 extends Component {
 
     onGovSearch(ev) {
         this.state.govSearch = ev.target.value || "";
+        this.state.govPage = 1;
     }
 
     get filteredPortfolio() {
@@ -159,6 +163,20 @@ export class TechnicalDashboardV19 extends Component {
         return rows.filter((r) =>
             Object.values(r).some((v) => String(v || "").toLowerCase().includes(q))
         );
+    }
+
+    get govTotalPages() {
+        return Math.max(1, Math.ceil(this.filteredGovernanceRows.length / this.state.govPageSize));
+    }
+
+    get paginatedGovernanceRows() {
+        const page = Math.min(this.state.govPage, this.govTotalPages);
+        const start = (page - 1) * this.state.govPageSize;
+        return this.filteredGovernanceRows.slice(start, start + this.state.govPageSize);
+    }
+
+    setGovPage(page) {
+        this.state.govPage = Math.min(Math.max(1, page), this.govTotalPages);
     }
 
     get sdlcMax() {
